@@ -1,0 +1,850 @@
+import { starterSets } from './sets.js'
+import { covers, points, times, validate, shuffle, accepts, correctIds } from './rules.js'
+import { avatars, packs, price, packIds, reward, freshWallet, finish, openPack } from './collection.js'
+import { icon, esc, pal, picture, logo, soundButton, avatarList, draw } from './ui.js'
+import qrcode from './vendor/qrcode.mjs'
+import { Rooms } from './rooms.js'
+const hosted=location.protocol==='https:'
+
+const app = document.querySelector('#app')
+const dialog = document.querySelector('#dialog')
+const toast = document.querySelector('#toast')
+const $ = selector => document.querySelector(selector)
+const storageKey = 'quizpals-1'
+const stored = JSON.parse(localStorage.getItem(storageKey) || 'null')
+let {sets, user, sound, order} = stored || {sets:starterSets(), user:{name:'Player 1',avatar:0}, sound:true, order:0}
+window.addEventListener('storage', event => {
+  if(event.key!==storageKey || !event.newValue) return
+  const other=JSON.parse(event.newValue)
+  sets=other.sets
+  if(mode==='home') renderCards()
+})
+function save() {
+  try { localStorage.setItem(storageKey, JSON.stringify({sets,user,sound,order})) }
+  catch { notice('Browser storage is full. Changes will be lost on reload.') }
+}
+
+let toastHandle, audio
+function notice(message) {
+  ;(dialog.open ? dialog : document.body).append(toast)
+  toast.textContent = message
+  toast.classList.add('show')
+  clearTimeout(toastHandle)
+  toastHandle = setTimeout(()=>toast.classList.remove('show'),3000)
+}
+function beep(notes=[540], duration=.08) {
+  if (!sound || !window.AudioContext) return
+  audio ||= new AudioContext()
+  if(audio.state==='suspended') audio.resume()
+  notes.forEach((hz,i)=>{
+    const osc=audio.createOscillator(), gain=audio.createGain(), t=audio.currentTime+i*duration
+    osc.type='triangle'
+    osc.frequency.value=hz
+    osc.connect(gain).connect(audio.destination)
+    gain.gain.setValueAtTime(.001,t)
+    gain.gain.exponentialRampToValueAtTime(.1,t+.013)
+    gain.gain.exponentialRampToValueAtTime(.001,t+duration+.04)
+    osc.start(t)
+    osc.stop(t+duration+.045)
+  })
+}
+
+let mode='home', query='', editing, solo, session, state
+const sortNames = ['Last edited','Name A–Z','Most questions']
+const findSet = id => sets.find(s=>s.id===id)
+const uniqueId = () => Array.from(crypto.getRandomValues(new Uint32Array(3)), v=>v.toString(36)).join('')
+const countLabel = n => n+' question'+(n===1?'':'s')
+function paint(content, title) {
+  app.innerHTML = content
+  document.title = title+' · QuizPals'
+  draw(app)
+}
+function showDialog(body, title) {
+  if(dialog.contains(toast)) document.body.append(toast)
+  dialog.innerHTML = `<button class="dismiss plain" data-do="close" aria-label="Close">${icon('close',24)}</button>
+  <h2 id="modal-title">${esc(title)}</h2>${body}`
+  dialog.setAttribute('aria-labelledby','modal-title')
+  if(!dialog.open) dialog.showModal()
+  draw(dialog)
+}
+function confirmAction(title, description, label, action) {
+  showDialog(`<p>${esc(description)}</p><div class="actions">
+  <button class="btn" data-do="close">Cancel</button>
+  <button class="btn red" id="confirm-action">${label}</button></div>`,title)
+  $('#confirm-action').onclick=()=>{ dialog.close(); action() }
+}
+function profileForm(join=false, code='') {
+  const name = join && user.name==='Player 1' ? '' : user.name
+  showDialog(`<form id="${join?'join':'profile'}">
+    ${join?`<label>Game code<input required name="code" value="${esc(code)}" autocomplete="off" inputmode="numeric" maxlength="6" pattern="[0-9]{6}" placeholder="6-digit code" ${code?'':'autofocus'}></label>`:''}
+    <label>Nickname<input required name="nickname" value="${esc(name)}" maxlength="16" autocomplete="off" placeholder="Enter a name" ${(!join || code)?'autofocus':''}></label>
+    ${avatarList(user.avatar,wallet.owned)}
+    <p class="form-error" role="alert"></p>
+    <button class="btn purple wide">${join?icon('game')+' Join Game':'Save Profile'}</button>
+  </form>`,join?'Join Game':'Your Profile')
+}
+
+const walletKey='quizpals-collection-1'
+const readWallet=()=>JSON.parse(localStorage.getItem(walletKey)||'null')||freshWallet()
+let wallet=readWallet()
+function storeWallet(next) {
+  try {
+    localStorage.setItem(walletKey,JSON.stringify(next))
+    wallet=next
+    return true
+  } catch {
+    notice('Can’t save your coins. Check browser storage.')
+    return false
+  }
+}
+function earnings(me) {
+  const id=solo?.id || shared?.id || session.key.slice(-24)+'-'+state.round
+  wallet=readWallet()
+  const next=finish(wallet,id,me.hits)
+  if(next!==wallet && !storeWallet(next)) return '<p>Couldn’t save your reward.</p>'
+  return `<div class="earnings"><strong>${coin} +${reward(me.hits)} coins</strong>
+    <button data-do="shop-results">Visit Market ${icon('right',16)}</button></div>`
+}
+const coin='<i class="coin" aria-hidden="true"></i>'
+function marketButton() {
+  wallet=readWallet()
+  return `<button class="control market-button" data-do="market">${icon('shop',21)} Market <span class="balance">${coin}${wallet.coins}</span></button>`
+}
+function market(collection=false) {
+  mode='market'
+  wallet=readWallet()
+  const list=collection ? `<div class="closet">${[...wallet.owned].reverse().map(i=>`
+    <button class="panel pal-tile ${i===user.avatar?'wearing':''}" data-do="equip" data-id="${i}">${pal(i)}<span>${avatars[i]}</span>${i===user.avatar?icon('check',18):''}</button>`).join('')}</div>` :
+    `<div class="pack-grid">${[12,13,0,1,2,3,4,5,6,7,8,9,10,11].map(i=>{
+      const pack=packs[i]
+      const ids=packIds(pack)
+      const owned=ids.filter(id=>wallet.owned.includes(id)).length
+      return `<button class="panel pack ${pack.book?'book-pack':''}" data-do="pack" data-id="${i}" style="--pack:${pack.color};--shade:${pack.dark};--tint:${pack.tint}">
+        <div class="packet-art">${price(pack)===15?'<strong>EVENT SALE</strong>':''}
+          <div class="foil">${pack.book?'<span class="mystery">?</span>':pal(ids[i===7?5:0])}<i>✦</i><i>✦</i><i>✦</i></div></div>
+        <div class="pack-title">${pack.book?'<small>Mystery Book</small>':''}${pack.name}</div>
+        <div class="row"><span>${owned}/6 Pals</span><b>${owned===6?icon('check')+' Complete':coin+price(pack)}</b></div>
+      </button>`
+    }).join('')}</div>`
+  paint(bar('back-home','My Sets',`<div class="control wallet">${coin} ${wallet.coins} coins</div>`)+`
+    <section class="wrap market">
+      <div class="row"><h2>Pal Market</h2><div class="tabs">
+      <button class="btn ${collection?'':'purple'}" data-do="market">Packs</button>
+      <button class="btn ${collection?'purple':''}" data-do="collection">My Pals · ${wallet.owned.length}/${avatars.length}</button></div></div>
+      <p>${collection?'Pick a Pal to use as your profile picture.':'Open a pack or a Mystery Book for one new Pal. Earn 10 coins per game, plus 2 for every correct answer.'}</p>
+      ${list}
+    </section>`,'Pal Market')
+  window.scrollTo(0,0)
+}
+function packDetails(i) {
+  wallet=readWallet()
+  const pack=packs[i], ids=packIds(pack), cost=price(pack)
+  const complete=ids.every(id=>wallet.owned.includes(id))
+  const missing=cost-wallet.coins
+  const event=pack.month ? 'Special price in '+({3:'March',10:'October',12:'December'})[pack.month]+' · 15 coins.' : ''
+  showDialog(`<p>${complete?'You collected every Pal!':'Get one random new Pal. No repeats.'} ${event}</p>
+    <div class="preview-pals">${ids.map(id=>`<div>${pack.book&&!wallet.owned.includes(id)?'<span class="mystery">?</span>Secret Pal':pal(id)+avatars[id]}${wallet.owned.includes(id)?icon('check',18):''}</div>`).join('')}</div>
+    ${complete?'<button class="btn lilac wide" data-do="collection">See My Pals</button>':
+    `<button class="btn yellow wide" data-do="buy" data-id="${i}" data-cost="${cost}" ${missing>0?'disabled':''}>${missing>0?'You need '+missing+' more coins':'Buy & Open · '+coin+cost}</button>`}
+    <p class="pocket">Your balance · ${wallet.coins} coins</p>`,pack.name+(pack.book?' · Mystery Book':' Pack'))
+}
+function buy(i,cost) {
+  wallet=readWallet()
+  if(price(packs[i])!==cost) return packDetails(i)
+  const next=openPack(wallet,packs[i])
+  if(!next) return packDetails(i)
+  const id=next.owned.at(-1)
+  if(!storeWallet(next)) return
+  market()
+  beep([523,659,784,1046],.115)
+  showDialog(`<div class="unlocked">${pal(id)}<h2>${avatars[id]}</h2><p>${packs[i].name} ${packs[i].book?'Mystery Book':'Pack'}</p></div>
+    <div class="actions"><button class="btn" data-do="close">Keep Browsing</button>
+    <button class="btn purple" data-do="equip" data-id="${id}">Use This Pal</button></div>`,'New Pal!')
+}
+
+function home() {
+  mode='home'
+  editing=solo=shared=state=session=null
+  sessionStorage.removeItem('room')
+  query=''
+  paint(`<section class="hero">
+    <canvas class="landscape" aria-hidden="true"></canvas>
+    <div class="wrap">
+      <header class="bar">${logo}
+        <div class="tools home-tools">${marketButton()}${soundButton(sound)}
+        <button class="control profile" aria-label="Your profile, ${esc(user.name)}, ${avatars[user.avatar]}" data-do="profile">${pal(user.avatar)}<span>${esc(user.name)}</span>${icon('down',17)}</button></div>
+      </header>
+      <div class="welcome">
+        <h1>Ready to play?</h1>
+        <div class="actions">
+          <button class="btn purple big" data-do="create">${icon('plus',27)} Create Set</button>
+          <button class="btn yellow big" data-do="join">${icon('game',27)} Join Game</button>
+        </div>
+      </div>
+    </div>
+    <canvas class="mascot" aria-hidden="true"></canvas>
+  </section>
+  <section class="wrap library">
+    <div class="library-head">
+      <div class="section-title"><h2>My Sets</h2><span title="Only visible in this browser">${icon('lock',16)} Private</span></div>
+      <div class="filters">
+        <label class="search">${icon('search',21)}<input id="query" type="search" placeholder="Search sets..." aria-label="Search sets" autocomplete="off"></label>
+        <div class="dropdown">
+          <button class="sort" data-do="menu" aria-label="Sort sets" aria-expanded="false">${icon('sort',20)}<span>${sortNames[order]}</span>${icon('down',16)}</button>
+          <div class="menu" hidden>${sortNames.map((n,i)=>`<button data-do="sort" data-id="${i}">${n} ${i===order?icon('check',16):''}</button>`).join('')}</div>
+        </div>
+      </div>
+    </div>
+    <div id="grid"></div>
+  </section>`,'My Sets')
+  renderCards()
+  window.scrollTo(0,0)
+}
+function renderCards() {
+  const grid=$('#grid')
+  let shown=sets.filter(s=>s.title.toLowerCase().includes(query.toLowerCase().trim()))
+  shown.sort([(a,b)=>b.updated-a.updated,(a,b)=>a.title.localeCompare(b.title),(a,b)=>b.questions.length-a.questions.length][order])
+  grid.innerHTML=shown.map(s=>`<article class="set panel" data-set="${s.id}">
+    <button class="art-button" data-do="edit" aria-label="Edit ${esc(s.title)}">${picture(s.cover)}</button>
+    <div class="set-body">
+      <div class="set-heading">
+        <h3><button title="${esc(s.title)}" data-do="edit">${esc(s.title)}</button></h3>
+        <div class="dropdown">
+          <button class="plain" data-do="menu" aria-label="Options for ${esc(s.title)}" aria-expanded="false">${icon('more',23)}</button>
+          <div class="menu" hidden>
+            <button data-do="shared">${icon('people',17)} Pass & Play</button>
+            <button data-do="edit">${icon('edit',17)} Edit</button>
+            <button data-do="duplicate">${icon('copy',17)} Duplicate</button>
+            <button class="danger" data-do="delete">${icon('trash',17)} Delete</button>
+          </div>
+        </div>
+      </div>
+      <div class="meta">${icon('stack',17)} ${countLabel(s.questions.length)}${s.id.startsWith('sample-') && !s.edited?' · Example':''}</div>
+      <div class="actions">
+        <button class="btn purple" data-do="host">${icon('host',21)} Host</button>
+        <button class="btn lilac" data-do="solo">${icon('play',16)} Solo</button>
+      </div>
+    </div>
+  </article>`).join('') || `<div class="empty">${pal(1)}<h3>${sets.length?'No sets found':'Create your first set'}</h3>
+  <button class="btn lilac" data-do="${sets.length?'clear':'create'}">${sets.length?'Clear search':'+ Create Set'}</button></div>`
+  draw(grid)
+}
+function closeMenus(keep) {
+  for (const menu of document.querySelectorAll('.menu:not([hidden])')) if(menu!==keep) {
+    menu.hidden = true
+    menu.previousElementSibling.setAttribute('aria-expanded','false')
+  }
+}
+document.addEventListener('keydown',event=>{
+  if(event.key==='Escape') closeMenus()
+})
+document.addEventListener('input',e=>{
+  if(e.target.id==='query') {
+    query=e.target.value
+    renderCards()
+  }
+})
+
+function bar(action, label, extra='') {
+  return `<section class="sub-header"><div class="wrap bar">
+      <button class="control sub-back" data-do="${action}">${icon('left',19)} ${label}</button>
+      ${logo}<div class="tools">${extra || soundButton(sound)}</div>
+    </div></section>`
+}
+function questionEditor(q,i,length) {
+  return `<section class="panel question-editor" data-index="${i}">
+    <div class="row">
+      <h3>Question ${i+1}</h3><div class="tools">
+      <button type="button" class="plain" data-do="up" ${i===0?'disabled':''} aria-label="Move question up">${icon('up')}</button>
+      <button type="button" class="plain" data-do="down" ${i+1===length?'disabled':''} aria-label="Move question down">${icon('down')}</button>
+      <button type="button" class="plain" data-do="copy-question" aria-label="Duplicate question">${icon('copy',18)}</button>
+      <button type="button" class="plain danger" data-do="delete-question" aria-label="Delete question" ${length===1?'disabled':''}>${icon('trash',18)}</button>
+    </div></div>
+    <textarea aria-label="Question ${i+1}" maxlength="240" placeholder="Type your question here…">${esc(q.text)}</textarea>
+    <div class="answer-inputs">${Array.from({length:4},(_,j)=>`
+      <div class="answer-field answer${j}">
+        <input type="text" aria-label="Answer ${j+1}" maxlength="120" placeholder="Answer ${j+1}${j>1?' (optional)':''}" value="${esc(q.answers[j] || '')}">
+        <label title="Mark answer ${j+1} as correct"><input class="visually-hidden" type="checkbox" name="correct${i}" value="${j}" aria-label="Answer ${j+1} is correct" ${accepts(q,j)?'checked':''}><span>${icon('check',18)}</span></label>
+      </div>`).join('')}</div>
+      <p>Enter at least two answers. Tick up to four. Players can choose any ticked answer to score.</p>
+    </section>`
+}
+const emptyQuestion = () => ({text:'',answers:[],correct:-1})
+function editor(set) {
+  mode='editor'
+  editing = set ? structuredClone(set) : {title:'', cover:0, questions:[emptyQuestion()]}
+  const title=set?'Edit Set':'Create Set'
+  paint(bar('cancel-editor','My Sets','<button class="btn purple" data-do="save">Save Set</button>')+`
+  <div class="wrap narrow">
+    <div class="section-title"><h2>${title}</h2><span>${icon('lock',16)} Private</span></div>
+    <section class="panel details">
+      <label>Set title<input id="set-title" placeholder="Give your set a name" value="${esc(editing.title)}" maxlength="64" autocomplete="off"></label>
+      <fieldset><legend>Cover</legend><div class="covers">
+      ${covers.map((name,i)=>`<label title="${name}"><input class="visually-hidden" type="radio" aria-label="${name}" name="cover" value="${i}" ${editing.cover===i?'checked':''}>${picture(i)}</label>`).join('')}
+      </div></fieldset>
+    </section>
+    <div id="questions"></div>
+    <div class="row">
+      <button class="btn lilac" data-do="add">${icon('plus')} Add Question</button>
+      <button class="btn purple" data-do="save">${icon('check')} Save Set</button>
+    </div>
+  </div>`,title)
+  updateQuestions()
+  window.scrollTo(0,0)
+  if(!set) $('#set-title').focus({preventScroll:true})
+}
+function updateQuestions() {
+  $('#questions').innerHTML=editing.questions.map((q,i,all)=>questionEditor(q,i,all.length)).join('')
+}
+function collect() {
+  editing.title=$('#set-title').value
+  editing.cover=Number($('[name=cover]:checked').value)
+  editing.questions=Array.from(document.querySelectorAll('.question-editor'),el=>({
+    text:el.querySelector('textarea').value,
+    answers:Array.from(el.querySelectorAll('[type=text]'),el=>el.value),
+    correct:Array.from(el.querySelectorAll('input:checked'),el=>Number(el.value))
+  }))
+}
+function changeQuestion(action,i) {
+  collect()
+  const list=editing.questions
+  if (['add','copy-question'].includes(action) && list.length>=100) return notice('A set can have up to 100 questions.')
+  if (action==='add') i=list.push(emptyQuestion())-1
+  if (action==='copy-question') {
+    list.splice(i+1,0,structuredClone(list[i]))
+    i++
+  }
+  if (action==='delete-question') {
+    list.splice(i,1)
+    i=Math.min(i,list.length-1)
+  }
+  if(action==='up' || action==='down') {
+    const to=i+(action==='up'?-1:1)
+    list.splice(to,0,list.splice(i,1)[0])
+    i=to
+  }
+  editing.dirty=true
+  updateQuestions()
+  const el=$('[data-index="'+i+'"]')
+  el.scrollIntoView({block:'center'})
+  if(action==='add') el.querySelector('textarea').focus({preventScroll:true})
+}
+function saveSet() {
+  collect()
+  const set = {
+    id: editing.id || uniqueId(), title:editing.title.trim(), cover:editing.cover, updated: Date.now(), edited:true,
+    questions: editing.questions.map(q=>{
+      const answers=q.answers.map(s=>s.trim())
+      const ids=q.correct.map(i=>answers[i]?answers.slice(0,i).filter(Boolean).length:-1)
+      const correct=ids.length===1?ids[0]:ids
+      return {text:q.text.trim(), answers:answers.filter(Boolean), correct}
+    })
+  }
+  const error=validate(set)
+  if(error) {
+    const index=error.match(/^Question (\d+)/)?.[1]
+    const el=index ? $('[data-index="'+(Number(index)-1)+'"]') : $('#set-title')
+    el.scrollIntoView({block:'center'})
+    el.classList.add('invalid')
+    el.addEventListener('input',()=>el.classList.remove('invalid'),{once:true})
+    notice(error)
+    return
+  }
+  sets= [set,...sets.filter(s=>s.id!==set.id)]
+  save()
+  home()
+  beep([500,750])
+  notice('Set saved!')
+}
+document.addEventListener('input',()=>{ if(editing) editing.dirty=true })
+window.addEventListener('beforeunload',e=>{
+  if(editing?.dirty){ e.preventDefault(); e.returnValue=true }
+})
+
+// Pass & Play keeps all players on one screen and hides the answer until everyone has played.
+let shared
+function setupShared(set) {
+  showDialog(`<form id="shared">
+    <p>Pass one device around. Each player picks an answer in turn.</p>
+    <div id="seats"></div>
+    <button type="button" class="extra-seat" data-do="seat">${icon('plus',17)} Add Player</button>
+    <p class="form-error" role="alert"></p>
+    <button class="btn wide purple">Start Game</button></form>`,'Pass & Play')
+  const form=$('#shared')
+  form.dataset.set=set.id
+  addSeat(user.name)
+  addSeat(user.name==='Player 2'?'Friend':'Player 2')
+}
+function addSeat(name) {
+  const n=$('#seats').children.length
+  if(n>=8) return
+  $('#seats').insertAdjacentHTML('beforeend',`<label>${pal(wallet.owned[(wallet.owned.indexOf(user.avatar)+n)%wallet.owned.length])}
+    <input name="player" maxlength="16" aria-label="Player ${n+1}" required value="${esc(name||'Player '+(n+1))}"></label>`)
+  draw($('#seats'))
+  if(n===7) $('.extra-seat').hidden=true
+}
+function startShared(set,names) {
+  const room=new Rooms()
+  const owner=room.handle('host',{set,name:names[0],avatar:user.avatar})
+  const seats=[owner,...names.slice(1).map((name,i)=>room.handle('join',{code:owner.code,name,
+    avatar:wallet.owned[(wallet.owned.indexOf(user.avatar)+i+1)%wallet.owned.length]}))]
+  shared={room,set,names,seats,id:uniqueId(),seat:0}
+  dialog.close()
+  mode='shared'
+  state=room.handle('start',{...owner,time:0})
+  pass()
+}
+function pass() {
+  const current=shared.seats[shared.seat]
+  state=shared.room.handle('state',current)
+  paint(bar('exit','My Sets')+`<div class="wrap results-page game"><section class="panel results pass">
+    <p>Question ${state.index+1} of ${state.total}</p>${pal(state.me.avatar)}
+    <h2>Pass to ${esc(state.me.name)}</h2><p>Let this player answer privately.</p>
+    <button class="btn purple" data-do="ready">I’m Ready ${icon('right')}</button></section></div>`,'Pass & Play')
+  window.scrollTo(0,0)
+}
+function sharedAction(action,choice) {
+  const {room,seats,seat}=shared
+  const current=seats[seat]
+  state=room.handle(action,{...current,choice,index:state.index,phase:state.phase})
+  if(state.phase==='question') {
+    shared.seat=action==='next'?0:seat+1
+    return pass()
+  }
+  shared.seat=0
+  state=room.handle('state',seats[0])
+  beep([524,660,784])
+  game()
+}
+
+// The local solo game and live rooms share the same question and results screens.
+function newSolo(set) {
+  mode='solo'
+  solo={set, questions:shuffle(set.questions), history:[], id:uniqueId()}
+  state={title:set.title, players:[], phase:'question', index:-1, total:set.questions.length, time:0,
+    me:{...user, score:0, hits:0, streak:0, answer:null, earned:0}}
+  nextSolo()
+}
+function nextSolo() {
+  if(state.index+1===state.total) {
+    state.phase='results'
+    beep([392,493,587,784],.14)
+  } else {
+    state.phase='question'
+    state.index++
+    state.question=solo.questions[state.index]
+    state.me.answer=null
+    state.me.earned=0
+  }
+  game()
+}
+function answerSolo(choice) {
+  if (state.phase!=='question') return
+  state.phase='reveal'
+  const me=state.me
+  me.answer=choice
+  solo.history.push(choice)
+  if (accepts(state.question,choice)) {
+    me.hits++
+    me.earned=points(++me.streak)
+    me.score+=me.earned
+  } else me.streak=0
+  feedback()
+  game()
+}
+function feedback() {
+  if(!state.me) beep([440])
+  else if(state.me.earned) beep([660,880,1100],.095)
+  else beep([330,240],.15)
+}
+function playerTag(p,extra='') {
+  return `<span class="player-tag">${pal(p.avatar)}<span>${esc(p.name)}</span>${extra}</span>`
+}
+function ranking() {
+  return `<ol class="ranking">${state.players.map((p,i,list)=>`
+    <li class="${state.me?.id===p.id?'self':''}"><span class="place">${list.findIndex(x=>x.score===p.score)+1}</span>
+     ${playerTag(p)}<b>${p.score} pts</b></li>`).join('')}</ol>`
+}
+function results() {
+  const {me,players,total,host}=state
+  const winners=players.filter(p=>p.score===players[0].score)
+  const headline=solo ? (me.hits===total?'Perfect score!':'Game complete!') :
+    winners.length===1 ? esc(winners[0].name)+' wins!' : 'It’s a tie!'
+  return `<section class="panel results">
+    <div class="trophy">${icon('trophy',54)}</div>
+    <h2>${headline}</h2>
+    ${me?`<p>${shared?esc(me.name):'You'} got <strong>${me.hits} of ${total}</strong> right and earned <strong>${me.score} points</strong>.</p>`:''}
+    ${me?earnings(me):''}
+    ${!solo?ranking():''}
+    <div class="actions">
+      <button class="btn" data-do="exit">${host&&!shared?'Close Room':'My Sets'}</button>
+      ${solo||host?`<button class="btn purple" data-do="again">${icon('again')} Play Again</button>`:''}
+    </div>
+    ${solo?`<details><summary>Review answers</summary>
+    ${solo.questions.map((q,i)=>`<div class="review"><strong>${i+1}. ${esc(q.text)}</strong>
+    ${!accepts(q,solo.history[i])?`<div class="danger">${icon('close',16)} ${esc(q.answers[solo.history[i]])}</div>`:''}
+    ${correctIds(q).map(j=>`<div>${icon('check',16)} ${esc(q.answers[j])}</div>`).join('')}</div>`).join('')}</details>`:''}
+  </section>`
+}
+function game() {
+  const {me,question:q,index,total,phase,players,host,time}=state
+  const top = bar('exit',solo?'My Sets':host?'End Game':'Leave')
+  if(phase==='results') {
+    paint(top+`<div class="wrap game results-page">${results()}</div>`,'Results')
+    window.scrollTo(0,0)
+    return
+  }
+  const revealed=phase==='reveal'
+  const canAnswer=me && me.answer===null && !revealed
+  const answered=players.filter(p=>p.answered).length
+  const feedbackText = !me ? 'Answer revealed' : me.earned ? 'Correct! +'+me.earned+' pts' :
+    me.answer===null ? 'No answer this time' : 'Not quite!'
+  const info= revealed ? feedbackText : !me ? 'Waiting for answers…' :
+    canAnswer ? (me.streak ? me.streak+' in a row!':'Choose an answer') : 'Answer locked in!'
+  const progress=Math.round(100*(index+(revealed?1:0))/total)
+  paint(top+`<div class="wrap game">
+    <div class="row game-info">
+      <div class="game-title">${shared&&!revealed?esc(me.name)+'’s turn':esc(state.title)}</div>
+      ${me?`<span class="score"><img alt="" width="23" src="/star.svg">${me.score} pts</span>`:''}
+    </div>
+    <div class="track"><div style="width:${progress}%"></div>${pal(me?.avatar??0)}</div>
+    <section class="panel play-panel">
+      <div class="row">
+        <strong>Question ${index+1} of ${total}</strong>
+        ${!solo?`<span class="answered">${icon('people',19)} ${answered}/${players.length} answered</span>`:''}
+        ${time&&!revealed?`<span class="timer">${icon('clock')} <b id="timer">${Math.ceil(state.remaining/1000)}</b>s</span>`:''}
+      </div>
+      <h2>${esc(q.text)}</h2>
+      <div class="choices">${q.answers.map((a,i)=>{
+        const chosen=me?.answer===i
+        const correct=revealed && accepts(q,i)
+        return `<button class="choice answer${i} ${chosen?'chosen':''} ${correct?'right-answer':''} ${revealed&&!correct?chosen?'wrong-answer':'faded':''}"
+          data-do="answer" data-id="${i}" ${canAnswer?'':'disabled'}>
+          <span>${correct||chosen ? icon(revealed&&!correct?'close':'check',23):'ABCD'[i]}</span>${esc(a)}</button>`
+      }).join('')}</div>
+      <div class="row next-row">
+        <strong class="${revealed&&me?(me.earned?'correct':'danger'):''}">${info}</strong>
+        ${revealed ? (solo||host ? `<button class="btn purple" data-do="next">${index+1===total?'See Results':'Next Question'} ${icon('right',19)}</button>`:'<span>Waiting for host…</span>') :
+          host&&!shared?'<button class="btn" data-do="reveal">Reveal Answer</button>':''}
+      </div>
+    </section>
+    ${revealed&&!solo?`<section class="panel scores"><h3>Leaderboard</h3>${ranking()}</section>`:''}
+  </div>`,state.title)
+  window.scrollTo(0,0)
+}
+
+let settings={time:20,shuffle:false}
+function lobby() {
+  const {host, me, title, total, code, invite, players}=state
+  const link=invite ? invite+'/?join='+code : ''
+  let qr=''
+  if (link) {
+    const matrix = qrcode(0,'M')
+    matrix.addData(link)
+    matrix.make()
+    qr=matrix.createSvgTag({cellSize:4,margin:9,scalable:true})
+  }
+  paint(bar('exit',host?'Close Room':'Leave')+`
+    <div class="wrap lobby">
+      <div class="lobby-title"><h2>${esc(title)}</h2><span>${countLabel(total)}</span></div>
+      <div class="lobby-grid">
+        <section class="panel room">
+          <h3>Game code</h3>
+          <div class="code">${code.slice(0,3)} ${code.slice(3)}</div>
+          ${host ? (link?`
+            <div class="qr" role="img" aria-label="Scan to join this game">${qr}</div>
+            <p>${hosted?'Keep this tab open. Friends can scan or visit':'On the same Wi-Fi, scan to join or open'}<br><b>${esc(invite)}</b><br>and enter the code.</p>
+            <button class="btn lilac" data-do="copy-link" data-link="${esc(link)}">${icon('copy',17)} Copy Invite Link</button>`:
+            '<p>Connect to Wi-Fi to invite other devices. You can still play on this Mac.</p>') :
+          `<div class="joined">${pal(me.avatar)}<h3>You’re in, ${esc(me.name)}!</h3><p>Waiting for the host to start…</p></div>`}
+        </section>
+        <section class="panel roster">
+          <h3>Players (${players.length})</h3>
+          <div class="players">${players.map(p=>playerTag(p,host&&p.id!==me?.id?`<button data-do="remove" data-id="${p.id}" aria-label="Remove ${esc(p.name)}">${icon('close',14)}</button>`:'')).join('')||'Waiting for players…'}</div>
+          ${host?`<div class="settings">
+            <label>Time per question<select id="time">${times.map(t=>`<option value="${t}" ${settings.time===t?'selected':''}>${t?t+' seconds':'No timer'}</option>`).join('')}</select></label>
+            <label>Shuffle questions<input type="checkbox" id="shuffle" ${settings.shuffle?'checked':''}></label>
+            <label>Play as ${esc(user.name)}<input type="checkbox" id="participate" ${me?'checked':''}></label>
+            <button class="btn purple wide" data-do="start" ${players.length?'':'disabled'}>${icon('play',17)} Start Game</button>
+          </div>`:'<p>Stay on this page. The first question will appear here.</p>'}
+        </section>
+      </div>
+    </div>`,'Game Lobby')
+}
+
+let polling, timer, revision=0, inFlight=false, failed=false
+async function post(action, details) {
+  if(hosted) return (await import('./online.js')).online(action, details)
+  const response=await fetch('/api/'+action, {
+    method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(details),
+    signal:AbortSignal.timeout(6500)
+  })
+  const data=await response.json()
+  if(!response.ok) throw Object.assign(new Error(data.error),{status:response.status})
+  return data
+}
+const messageFor = err => err.status?err.message:'Can’t connect. Check that the game is running and you’re on the same Wi-Fi.'
+function setRoom(data) {
+  session={key:data.key,code:data.code}
+  sessionStorage.setItem('room',JSON.stringify(session))
+  settings={time:20,shuffle:false}
+  mode='live'
+  updateRoom(data)
+  schedule()
+}
+function schedule() {
+  clearTimeout(polling)
+  if(session) polling=setTimeout(()=>live('state'),failed?2000:700)
+}
+function updateRoom(data) {
+  delete data.key
+  const prev=state
+  const old=JSON.stringify({...prev,remaining:null})
+  const fresh=JSON.stringify({...data,remaining:null})
+  state=data
+  if(old!==fresh) {
+    if(data.phase==='lobby') {
+      lobby()
+      if(!prev || prev.players.length<data.players.length) beep([520,780])
+    } else if(data.phase==='question' && prev?.phase==='question' && prev.round===data.round &&
+        prev.index===data.index && prev.me?.answer===data.me?.answer) {
+      // Other people answering shouldn't replace a button under the player's finger.
+      $('.answered').lastChild.textContent=' '+data.players.filter(p=>p.answered).length+'/'+data.players.length+' answered'
+    } else {
+      if(data.phase==='reveal' && prev?.phase!=='reveal') feedback()
+      if(data.phase==='results') beep([392,493,587,784],.14)
+      const scroll=window.scrollY
+      game()
+      if(prev?.index===state.index && prev?.phase===state.phase) window.scrollTo(0,scroll)
+    }
+  }
+  clearInterval(timer)
+  if(data.remaining!=null) {
+    const end=Date.now()+data.remaining
+    timer=setInterval(()=>{
+      const el=$('#timer')
+      if(el) el.textContent=Math.max(0,Math.ceil((end-Date.now())/1000))
+    },200)
+  }
+}
+function leaveRoom() {
+  clearTimeout(polling)
+  clearInterval(timer)
+  revision++
+  failed=inFlight=false
+  dialog.close()
+  home()
+}
+async function live(action,extra={}) {
+  if(!session || inFlight) return
+  const request=++revision
+  const poll=action==='state'
+  if(!poll) inFlight=true
+  clearTimeout(polling)
+  try {
+    const data=await post(action,{...session, index:state?.index, phase:state?.phase,round:state?.round,...extra})
+    if (revision!==request) return
+    if(failed) notice('Connected again.')
+    failed=false
+    if(action==='leave') return leaveRoom()
+    updateRoom(data)
+  } catch(err) {
+    if(revision!==request) return
+    if(err.status===404||err.status===403) {
+      leaveRoom()
+      return notice(err.status===404 ? 'This game has ended.' : err.message)
+    }
+    if(!err.status || err.status===503) {
+      failed=true
+      if(!state || hosted) {
+        state=null
+        paint('<div class="empty"><h2>Reconnecting…</h2><button class="btn" data-do="forget">My Sets</button></div>','Reconnecting')
+      }
+    }
+    if(action==='participate') lobby()
+    if(err.status!==409) notice(messageFor(err))
+  } finally {
+    if(revision===request) {
+      inFlight=false
+      schedule()
+    }
+  }
+}
+
+async function copyLink(link) {
+  try {
+    await navigator.clipboard.writeText(link)
+    notice('Invite link copied!')
+  } catch {
+    const input=document.createElement('input')
+    input.className='copy-input'
+    input.value=link
+    document.body.append(input)
+    input.select()
+    const ok=document.execCommand('copy')
+    input.remove()
+    if (ok) notice('Invite link copied!')
+    else showDialog(`<p>Send this link to friends on your Wi-Fi.</p><input autofocus readonly value="${esc(link)}">`,'Invite Link')
+  }
+}
+dialog.addEventListener('submit',async e=>{
+  e.preventDefault()
+  const form=e.target
+  const data=new FormData(form)
+  if(form.id==='shared') {
+    try {startShared(findSet(form.dataset.set),data.getAll('player').map(s=>s.trim()))}
+    catch(error){form.querySelector('.form-error').textContent=error.message}
+    return
+  }
+  const person={name:data.get('nickname').trim(),avatar:Number(data.get('avatar'))}
+  const error=form.querySelector('.form-error')
+  if(!person.name) {error.textContent='Enter a nickname.'; return}
+  if(form.id==='profile') {
+    user=person
+    save()
+    dialog.close()
+    home()
+    return
+  }
+  form.querySelector('button').disabled=true
+  try {
+    const result=await post('join',{code:data.get('code').trim(),...person})
+    if(!dialog.open || !form.isConnected) {
+      post('leave',{code:result.code,key:result.key}).catch(()=>{})
+      return
+    }
+    user=person
+    save()
+    dialog.close()
+    setRoom(result)
+  } catch(err) { error.textContent=messageFor(err) }
+  finally { form.querySelector('button').disabled=false }
+})
+app.addEventListener('change',event=>{
+  const el=event.target
+  if(el.id==='time') settings.time=Number(el.value)
+  if(el.id==='shuffle') settings.shuffle=el.checked
+  if(el.id==='participate') live('participate',user)
+})
+document.addEventListener('click',async event=>{
+  const btn=event.target.closest('button[data-do]')
+  const action=btn?.dataset.do
+  closeMenus(action==='menu'?btn.nextElementSibling:null)
+  if(!btn) return
+  const id=btn.dataset.id
+  const set=findSet(btn.closest('article')?.dataset.set)
+  switch(action) {
+    case 'home':
+      if(mode==='home') home()
+      else app.querySelector('.sub-back').click()
+      break
+    case 'close': dialog.close(); break
+    case 'market': market();break
+    case 'collection': dialog.close();market(true);break
+    case 'back-home': home();break
+    case 'pack': packDetails(Number(id));break
+    case 'buy': buy(Number(id),Number(btn.dataset.cost));break
+    case 'equip':
+      if(!wallet.owned.includes(Number(id))) return
+      user.avatar=Number(id)
+      save()
+      dialog.close()
+      home()
+      notice(avatars[user.avatar]+' is your new profile Pal!')
+      break
+    case 'shop-results':
+      if(solo||shared) { home();market() }
+      else if(state.host) confirmAction('Close room and visit Market?', 'This ends the game for everyone.', 'Close Room', async()=>{await live('leave');if(!session)market()})
+      else { await live('leave'); if(!session)market() }
+      break
+    case 'profile': profileForm(); break
+    case 'sound':
+      sound=!sound
+      save()
+      btn.outerHTML=soundButton(sound)
+      beep([620,820])
+      break
+    case 'menu':
+      btn.nextElementSibling.hidden=!btn.nextElementSibling.hidden
+      btn.setAttribute('aria-expanded',String(!btn.nextElementSibling.hidden))
+      break
+    case 'sort':
+      order=Number(id)
+      $('.sort span').textContent=sortNames[order]
+      for(const [i,b] of document.querySelectorAll('.filters .menu button').entries()) b.innerHTML=sortNames[i]+(i===order?icon('check',16):'')
+      save()
+      renderCards()
+      break
+    case 'clear': query=$('#query').value='';renderCards();break
+    case 'duplicate':
+      sets.unshift({...structuredClone(set),id:uniqueId(),title:(set.title.slice(0,57)+' (copy)'),updated:Date.now()})
+      save()
+      home()
+      notice('Set duplicated.')
+      break
+    case 'delete':
+      confirmAction('Delete Set?', '“'+set.title+'” and its questions will be deleted from this browser.', 'Delete', ()=>{
+        sets=sets.filter(s=>s!==set)
+        save()
+        renderCards()
+      })
+      break
+    case 'edit': case 'create': editor(set);break
+    case 'save': saveSet();break
+    case 'cancel-editor':
+      if(editing.dirty) confirmAction('Discard changes?', 'Any unsaved edits to this set will be lost.', 'Discard', home)
+      else home()
+      break
+    case 'up': case 'down': case 'copy-question': case 'add': case 'delete-question': {
+      const i=Number(btn.closest('[data-index]')?.dataset.index)
+      if(action==='delete-question' && btn.closest('section').querySelector('textarea').value)
+        confirmAction('Delete question?', 'Remove question '+(i+1)+' from this set?', 'Delete', ()=>changeQuestion(action,i))
+      else changeQuestion(action,i)
+      break
+    }
+    case 'join': profileForm(true);break
+    case 'host':
+      btn.disabled=true
+      try { setRoom(await post('host',{set,...user})) }
+      catch(err) { notice(messageFor(err)) }
+      finally { btn.disabled=false }
+      break
+    case 'copy-link': copyLink(btn.dataset.link); break
+    case 'remove': live('remove',{id:Number(id)});break
+    case 'start': live('start',settings);break
+    case 'solo': newSolo(set);break
+    case 'shared': setupShared(set);break
+    case 'seat': addSeat();break
+    case 'ready': game();break
+    case 'reveal':
+      if(state.me?.answer===null) confirmAction('Reveal now?', 'You haven’t answered yet. Revealing ends this question for everyone.', 'Reveal', ()=>live('reveal'))
+      else live('reveal')
+      break
+    case 'answer': shared?sharedAction('answer',Number(id)):solo ? answerSolo(Number(id)) : live('answer',{choice:Number(id)});break
+    case 'next': shared?sharedAction('next'):solo?nextSolo():live('next');break
+    case 'again': shared?startShared(shared.set,shared.names):solo?newSolo(solo.set):live('again');break
+    case 'forget': leaveRoom();break
+    case 'exit':
+      if(shared) {
+        if(state.phase==='results') home()
+        else confirmAction('End Pass & Play?', 'Everyone on this device will lose their current scores.', 'End Game', home)
+        break
+      }
+      if(state.phase==='results') solo ? home() : live('leave')
+      else if(state.host) confirmAction('Close this room?', 'The game will end for everyone.', 'Close Room', ()=>live('leave'))
+      else confirmAction('Leave game?', 'You’ll lose your progress in this game.', 'Leave', ()=>solo?home():live('leave'))
+      break
+  }
+})
+if(!stored) save()
+const invite = new URLSearchParams(location.search).get('join')
+const remembered = sessionStorage.getItem('room')
+if(invite) {
+  history.replaceState(null,'','/')
+  home()
+  profileForm(true,/^\d{6}$/.test(invite)?invite:'')
+} else if(remembered) {
+  mode='live'
+  session=JSON.parse(remembered)
+  live('state')
+} else home()
