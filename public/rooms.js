@@ -1,0 +1,154 @@
+import { avatars, points, times, validate, shuffle, accepts } from './rules.js'
+
+const token = () => Array.from(crypto.getRandomValues(new Uint8Array(24)), n=>n.toString(16).padStart(2,'0')).join('')
+const randomInt = (min,max) => min+Math.floor(crypto.getRandomValues(new Uint32Array(1))[0]/2**32*(max-min))
+function check(ok, message, status = 400) {
+  if (!ok) throw Object.assign(new Error(message), { status })
+}
+
+function addPlayer(room, key, { name, avatar }) {
+  check(typeof name === 'string' && name.trim() && name.length <= 16 && Number.isInteger(avatar) && avatars[avatar], 'Choose a name and a pal.')
+  check(![...room.players.values()].some(p => p.name.toLowerCase() === name.trim().toLowerCase()), 'That name is taken. Try another one.')
+  check(room.players.size < 40, 'This room is full.')
+  room.players.set(key, { id: ++room.lastId, name: name.trim(), avatar, score: 0, streak: 0, hits: 0, answer: null, earned: 0 })
+}
+
+function startQuestion(room, now) {
+  room.phase = 'question'
+  room.index++
+  room.deadline = room.time ? now + room.time * 1000 : null
+  for (const p of room.players.values()) {
+    p.answer = null
+    p.earned = 0
+  }
+}
+
+function reveal(room) {
+  const question = room.questions[room.index]
+  room.phase = 'reveal'
+  for (const p of room.players.values()) {
+    if (accepts(question,p.answer)) {
+      p.hits++
+      p.earned = points(++p.streak)
+      p.score += p.earned
+    } else p.streak = 0
+  }
+}
+
+function advanceIfReady(room, now) {
+  if (room.phase === 'question' && ((room.deadline && room.deadline <= now) ||
+      [...room.players.values()].every(p => p.answer != null))) reveal(room)
+}
+
+// Send each participant just the current prompt, their own answer and the public scoreboard.
+function snapshot(room, key, now) {
+  const me = room.players.get(key)
+  const host = key === room.host
+  const state = {
+    host, code: room.code, title: room.title, phase: room.phase, index: room.index,
+    time: room.time, total: room.questions.length, me: me ? {...me} : null, round: room.round,
+    players: [...room.players.values()].map(({ id, name, avatar, score, answer, hits }) =>
+      ({ id, name, avatar, score, hits, answered: answer !== null })).sort((a, b) => b.score - a.score)
+  }
+  if (room.phase === 'question' || room.phase === 'reveal') {
+    const { text, answers, correct } = room.questions[room.index]
+    state.question = { text, answers }
+    if (room.phase === 'reveal') state.question.correct = correct
+    else if (room.deadline) state.remaining = Math.max(0, room.deadline - now)
+  }
+  return state
+}
+
+export class Rooms {
+  sessions = new Map()
+
+  expire(now = Date.now()) {
+    for (const [code, room] of this.sessions) {
+      if (now - room.lastHost > 15 * 60_000 || now - room.activity > 2 * 60 * 60_000) this.sessions.delete(code)
+    }
+  }
+
+  handle(action, data, now = Date.now()) {
+    check(data && typeof data === 'object', 'Missing details.')
+    if (action === 'host') {
+      const problem = validate(data.set)
+      check(!problem, problem)
+      check(this.sessions.size < 50, 'Too many games. Close another room first.')
+      let code
+      do { code = String(randomInt(100000, 1000000)) } while (this.sessions.has(code))
+      const key = token()
+      const room = {
+        code, host: key, title: data.set.title, questions: data.set.questions, players: new Map(),
+        phase: 'lobby', index: -1, lastHost: now, activity: now, time: 20, lastId: 0, round: 1
+      }
+      addPlayer(room, key, data)
+      this.sessions.set(code, room)
+      return { key, ...snapshot(room, key, now) }
+    }
+    const room = this.sessions.get(data.code)
+    check(room, 'That game has closed or the code is incorrect.', 404)
+    if (action === 'join') {
+      check(room.phase === 'lobby', 'This game has already started.')
+      const key = token()
+      addPlayer(room, key, data)
+      return { key, ...snapshot(room, key, now) }
+    }
+    const key = data.key
+    const host = room.host === key
+    const player = room.players.get(key)
+    check(host || player, 'You’re no longer in this game.', 403)
+    if (host) room.lastHost = now
+    advanceIfReady(room, now)
+    if (action === 'state') return snapshot(room, key, now)
+    if (action === 'leave') {
+      if (host) this.sessions.delete(room.code)
+      else room.players.delete(key)
+      return {}
+    }
+    check(host || action === 'answer', 'Only the host can do that.', 403)
+    check(data.round === room.round && data.index === room.index && data.phase === room.phase, 'The game has moved on.', 409)
+    switch (action) {
+      case 'participate':
+        check(room.phase === 'lobby', 'Wait for the lobby.')
+        if (player) room.players.delete(key)
+        else addPlayer(room, key, data)
+        break
+      case 'remove':
+        check(room.phase === 'lobby', 'Wait for the lobby.')
+        for (const [k, p] of room.players) if (p.id === data.id && k !== key) room.players.delete(k)
+        break
+      case 'start':
+        check(room.phase === 'lobby' && room.players.size, 'Wait for a player to join.')
+        check(times.includes(data.time), 'Choose a time limit.')
+        room.time = data.time
+        if (data.shuffle) room.questions = shuffle(room.questions)
+        startQuestion(room, now)
+        break
+      case 'answer':
+        check(player && room.phase === 'question' && player.answer === null, 'Already answered.', 409)
+        check(Number.isInteger(data.choice) && room.questions[room.index].answers[data.choice], 'Choose an answer.')
+        player.answer = data.choice
+        advanceIfReady(room, now)
+        break
+      case 'reveal':
+        check(room.phase === 'question', 'No question to reveal.')
+        reveal(room)
+        break
+      case 'next':
+        check(room.phase === 'reveal', 'Finish this question first.')
+        if (room.index + 1 === room.questions.length) room.phase = 'results'
+        else startQuestion(room, now)
+        break
+      case 'again':
+        check(room.phase === 'results', 'Finish this game first.')
+        room.phase = 'lobby'
+        room.round++
+        room.index = -1
+        for (const p of room.players.values()) Object.assign(p, { score: 0, hits: 0, streak: 0, earned: 0, answer: null })
+        break
+      default: check(false, 'Unknown action.')
+    }
+    room.activity = now
+    return snapshot(room, key, now)
+  }
+}
