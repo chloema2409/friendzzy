@@ -1,5 +1,5 @@
-// IDs are stable across updates. The first six are the original profile pictures.
-export const starters = ['Marmalade','Frog','Bunny','Penguin','Bear','Slime',
+// Keep the same slot for each starter so saved profiles and collections still work.
+export const starters = ['Marmalade','Frog','Bunny','Penguin','Bear','Elephant',
   'Fox','Panda','Koala','Husky','Chick','Axolotl']
 
 export const packs = [

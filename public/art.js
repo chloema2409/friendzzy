@@ -105,19 +105,25 @@ const cat = `
 .......#####..........######.........
 `
 const catColors = { '#':ink, y:'#ffb43d',o:'#f47a28',w:'#fff9eb',W:'#ffd39a',p:'#ff8992',P:'#eb635d',r:'#a92d54',V:'#9c69ff',v:'#6137ca' }
-const slime = `
-......######......
-....##bbbbbb##....
-...#bhhbbbbbbb#...
-..#bhwbbbbbbbbb#..
-..#bhbbbbbbbbbb#..
-.#bbbbbbbbbbbbbb#.
-.#bbb#bbbbbb#bbb#.
-#bbbb#bbbbbb#bbbb#
-#bbppbb####bbppbb#
-#cbbbbbbbbbbbbbbc#
-.#cccccccccccccc#.
-..##############..
+const elephant = `
+.........######.........
+..####.##hhhhbb##.####..
+.#hhbb#bhhwbbbbbb#bbhh#.
+#hbbbb#bhbbbbbbbb#bbbbh#
+#bbpp#bbbbbbbbbbbb#ppbb#
+#bppp#bbbbbbbbbbbb#pppb#
+#bppp#bb#bbbbbb#bb#pppb#
+#bppp#bb#bbbbbb#bb#pppb#
+#cbpp#bppbbbbbbppb#ppbc#
+.#cbb#bbbb#bb#bbbb#bbc#.
+..####cbbb#cc#bbbc####..
+......##cc#bb#cc##......
+......#b###bb###b#......
+.....#bbb##bb#bb#b#.....
+.....#hbbc#cbbbc#b#.....
+.....#bbc#c####cbh#.....
+.....#wwb######bww#.....
+......###......###......
 `
 const chick = `
 .....##.#....
@@ -241,7 +247,7 @@ export function scenery(canvas, compact = false) {
     oval(center-d,99,9,2,'#449243aa')
     oval(center+d,99,12,2,'#449243aa')
     b.sprite(center-d-7,86,{'#':ink,y:'#ffdf46',h:'#fff4a2',o:'#ff972b',p:'#ff957a',r:'#ba5025'},chick)
-    b.sprite(center+d-9,87,{'#':ink,b:'#6addff',c:'#399bea',h:'#aefaff',w:'#fff',p:'#ff95b1'},slime)
+    b.sprite(center+d-12,81,{'#':ink,b:'#8ccfff',c:'#5498d8',h:'#c3ecff',w:'#fff',p:'#ff9cb9'},elephant)
     const colors = {a:'#ed9227',y:'#ffda27',w:'#fffbb3'}
     b.sprite(center-43,48,colors,star)
     b.sprite(center+30,31,colors,star)

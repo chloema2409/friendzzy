@@ -47,6 +47,24 @@ const rainbow=()=>each(5,i=>E(50,55,43-i*5,43-i*5,[rose,'#ff9040',gold,mint,blue
 const blue='#62abff'
 const catStripe=mirror(P('M35 30L40 42L42 29M12 49L22 52L11 55','#d66525',0))+P('M46 27L50 43L54 27','#d66525',0)
 const redPanda=kitten('#e75d37',snow)+mirror(P('M16 55Q14 39 33 40Q27 52 38 64L41 78Q21 74 16 55Z',snow,0)+E(31,49,7,7,snow))+bib()+face(55,1,'cat')
+function penguin() {
+  const hood=P('M9 55C9 31 26 15 50 15S91 31 91 55C91 76 74 88 50 88S9 76 9 55Z','#41406e')
+  const cheeks=P('M50 31C38 19 16 31 16 56C16 74 31 83 50 83S84 74 84 56C84 31 62 19 50 31Z',snow,0)
+  const beak=P('M40 57Q50 49 60 57Q56 65 50 66Q44 65 40 57Z','#ffac36',2.6)+
+    P('M42 57Q50 60 58 57','none',1.8)
+  return hood+cheeks+face(50,.92,'none')+beak
+}
+function elephant() {
+  const sky='#8ccfff'
+  const ears=mirror(
+    P('M34 32C22 14 2 23 2 45C2 66 14 79 29 68Z',sky)+
+    P('M29 39C15 22 4 39 12 55Q16 65 25 61Z','#ffabc4',0))
+  const cheeks=P('M20 52C20 29 32 16 50 16S80 29 80 52C86 80 14 80 20 52Z',sky)+
+    P('M22 56Q49 78 78 56C73 75 27 75 22 56Z','#64a8e6',0)
+  const trunk=P('M42 56C42 68 38 90 57 90C70 90 76 80 72 73Q70 70 62 74C62 80 56 80 57 72L58 56',sky)+
+    P('M47 60H53M47 67H52M63 75L71 73','none',2.2)
+  return ears+cheeks+shine(38,29)+face(47,.84,'none')+trunk
+}
 function dragon(n){
   const body=[violet,'#ff6548','#93e3ff','#6ad579','#ff9adb','#7171ca'][n]
   const trim=[gold,'#ffbd3c','#fffaff',leaf,'#f667a8','#6df8ff'][n]
@@ -60,9 +78,9 @@ function sticker(i) {
     case 0:return kitten('#ffb543')+catStripe+bib()+face(55,1,'cat')
     case 1:case 18:return head(mint)+mirror(E(27,34,17,17,mint,3)+E(27,38,13,15,mint))+bib('#e3ffad')+face(43,1.09,'happy')+(i===18?G('translate(17 0) rotate(18 50 19)',clover):'')
     case 2:return mirror(P('M30 42C-3 -2 35 -10 43 34Z',snow)+P('M31 32Q14 3 28 13Q35 21 37 32Z',pink,0))+head(snow)+face(55,1,'cat')+bow
-    case 3:return E(50,51,39,43,'#41406e',3.5)+P('M50 41C11 8 3 90 50 89C97 90 89 8 50 41Z',snow,0)+face(55,1,'bird')
+    case 3:return penguin()
     case 4:return bear('#be784a')
-    case 5:return P('M17 52C23 22 49 33 57 6C70 37 95 38 90 72C88 95 6 97 8 70Q8 56 17 52Z',sea)+E(51,75,32,10,'#afefff')+face(58,1,'happy')+shine(34,42)
+    case 5:return elephant()
     case 6:case 9:return kitten(i===6?'#ff823d':'#767ea2',ink)+mirror(P('M16 58Q28 53 36 67Q44 57 50 34V82Q18 82 16 58Z',snow,0))+face(54,1,'cat')
     case 7:return ears(ink,true,ink)+head(snow)+patch+bib()+face(55,1,'cat')
     case 8:return ears('#b5bdce',true,snow)+head('#a1aaca')+bib()+face(54,1,'none')+E(50,61,9,12,ink)+E(46,56,2,3,snow)
