@@ -3,7 +3,8 @@ import { covers, times, validate, shuffle, accepts, correctIds } from './rules.j
 import { modeInfo, startPlayer, clearAnswer, revealAnswer, playTurn } from './modes.js'
 import { canPlay } from './library.js'
 import { stepOf } from './arcade.js'
-import { modeGallery, filterGames, modeBanner, turnScreen, turnResult } from './mode-ui.js'
+import { lockVault } from './cyber.js'
+import { modeGallery, filterGames, modeBanner, vaultScreen, turnScreen, turnResult } from './mode-ui.js'
 import { avatars, packs, price, packIds, reward, finish, openPack } from './collection.js'
 import { icon, esc, pal, picture, logo, soundButton, avatarList } from './ui.js'
 import qrcode from './vendor/qrcode.mjs'
@@ -422,8 +423,8 @@ function pass() {
   const current=shared.seats[shared.seat]
   state=shared.room.handle('state',current)
   paint(bar('exit','My Sets')+`<div class="wrap results-page game"><section class="panel results pass">
-    <p>Question ${state.index+1} of ${state.total}</p>${pal(state.me.avatar)}
-    <h2>Pass to ${esc(state.me.name)}</h2><p>${state.me.turn?modeInfo(state.gameMode).name+' · Bonus turn':'Let this player answer privately.'}</p>
+    <p>${state.phase==='vault'?'Cyber Hack · Choose a password':'Question '+(state.index+1)+' of '+state.total}</p>${pal(state.me.avatar)}
+    <h2>Pass to ${esc(state.me.name)}</h2><p>${state.phase==='vault'?'Let this player pick in private.':state.me.turn?modeInfo(state.gameMode).name+' · Bonus turn':'Let this player answer privately.'}</p>
     <button class="btn purple" data-do="ready">I’m Ready ${icon('right')}</button></section></div>`,'Pass & Play')
   window.scrollTo(0,0)
 }
@@ -431,6 +432,10 @@ function sharedAction(action,choice) {
   const {room,seats,seat}=shared
   const current=seats[seat]
   state=room.handle(action,{...current,choice,move:choice,step:stepOf(state.me?.turn),index:state.index,phase:state.phase})
+  if(action==='lock') {
+    shared.seat=state.phase==='vault'?seat+1:0
+    return pass()
+  }
   if(state.phase==='question') {
     shared.seat=action==='next'?0:seat+1
     return pass()
@@ -463,6 +468,10 @@ function newSolo(set,gameMode) {
   solo={set, questions:shuffle(set.questions), history:[], id:uniqueId()}
   state={title:set.title, gameMode, players:[], phase:'question', index:-1, total:set.questions.length, time:0,
     me:{...user,...startPlayer(gameMode)}}
+  if(gameMode==='cyber') {
+    state.phase='vault'
+    return game()
+  }
   nextSolo()
 }
 function nextSolo() {
@@ -539,6 +548,11 @@ function results() {
 function game() {
   const {me,question:q,index,total,phase,players,host,time}=state
   const top = bar('exit',solo||shared?'My Sets':host?'End Game':'Leave')
+  if(phase==='vault') {
+    paint(top+vaultScreen(state,!!solo),'Cyber Hack')
+    window.scrollTo(0,0)
+    return
+  }
   if(phase==='results') {
     paint(top+`<div class="wrap game results-page">${results()}</div>`,'Results')
     window.scrollTo(0,0)
@@ -897,6 +911,12 @@ document.addEventListener('click',async event=>{
     case 'remove': live('remove',{id:Number(id)});break
     case 'start': live('start',settings);break
     case 'ready': game();break
+    case 'lock':
+      if(state?.phase!=='vault') break
+      if(shared) sharedAction('lock',Number(id))
+      else if(solo) {lockVault(state.me,Number(id));nextSolo()}
+      else live('lock',{choice:Number(id)})
+      break
     case 'hide-signal':
       $('.signal-show').hidden=true
       $('.signal-guess').hidden=false

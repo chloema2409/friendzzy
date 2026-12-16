@@ -3,6 +3,7 @@
 import './vendor/peerjs.min.js'
 import { Rooms } from './rooms.js'
 import { avatars } from './collection.js'
+import { validChoices } from './cyber.js'
 import { validArcade } from './modes.js'
 
 let peer, link, game, code, serial=0, connecting
@@ -32,8 +33,7 @@ function restore() {
   if(!room) return false
   game=new Rooms()
   code=room.code
-  room.players=new Map(room.players)
-  game.sessions.set(code,room)
+  game.restore(room)
   return true
 }
 function receive(channel) {
@@ -45,7 +45,7 @@ function receive(channel) {
     if(!game || !Number.isSafeInteger(msg?.n)) return
     const {n,action,data}=msg
     try {
-      if(!['join','state','answer','bonus','leave'].includes(action) || data?.code!==code || data?.key===game.sessions.get(code)?.host) throw error('Invalid player request.',403)
+      if(!['join','state','lock','answer','bonus','leave'].includes(action) || data?.code!==code || data?.key===game.sessions.get(code)?.host) throw error('Invalid player request.',403)
       const result=game.handle(action,data)
       if(action!=='state' || result.phase==='reveal') persist()
       channel.send({n,result})
@@ -68,10 +68,12 @@ function checkState(s, expectedCode) {
   const player=p=>integer(p.id)&&integer(p.avatar)&&avatars[p.avatar]&&typeof p.name==='string'&&
     integer(p.score)&&integer(p.hits)
   if(!s || s.host!==false || s.code!==expectedCode || !/^\d{6}$/.test(s.code) ||
-    typeof s.title!=='string'|| !['lobby','question','reveal','results'].includes(s.phase) ||
+    typeof s.title!=='string'|| !['lobby','vault','question','reveal','results'].includes(s.phase) ||
     ![s.total,s.index,s.round,s.time].every(integer) || !Array.isArray(s.players) ||
     s.players.length>40 || !s.players.every(player) || !s.me || !player(s.me) ||
     !integer(s.me.earned)|| !integer(s.me.streak) || !validArcade(s.gameMode,s.me) ||
+    (s.phase==='vault'&&(s.gameMode!=='cyber'||!Array.isArray(s.waiting)||s.waiting.length>40||
+      !s.waiting.every(integer)||(s.waiting.includes(s.me.id)&&!validChoices(s.me.vaultChoices))))||
     (s.key && !/^[a-f0-9]{48}$/.test(s.key)) ||
     (['question','reveal'].includes(s.phase) && (!Array.isArray(s.question?.answers) || s.question.answers.length>4))) {
     throw error('Invalid game information.',403)

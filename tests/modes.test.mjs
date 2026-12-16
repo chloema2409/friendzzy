@@ -25,7 +25,7 @@ const answer=(id,p,index=0,right=true)=>{
   revealAnswer(id,p,q,index)
 }
 const best=(id,t)=>({
-  cyber:()=>t.options.indexOf(t.code),cafe:()=>t.options.findIndex(x=>t.order.includes(x)),
+  cafe:()=>t.options.findIndex(x=>t.order.includes(x)),
   drift:()=>t.lanes[t.step].findIndex((n,i)=>n&&Math.abs(t.lane-i)<=1),
   beat:()=>t.track[t.step],dive:()=>0,snow:()=>50,orchard:()=>0,volt:()=>2,
   warp:()=>(t.from+(t.clockwise?1:-1)*t.steps+8)%8,
@@ -62,7 +62,13 @@ test('gallery and mode banners include every mode',()=>{
 for(const {id,name} of modes) test(name+' works for both players, guards turns and resets on replay',()=>{
   const {h,g,see,send}=room(id)
   assert.equal(see(g).gameMode,id)
-  send(h,'start',{time:0})
+  const start=send(h,'start',{time:0})
+  let hostWord
+  if(id==='cyber') {
+    hostWord=start.me.vaultChoices[0]
+    send(h,'lock',{choice:0})
+    send(g,'lock',{choice:1})
+  }
   assert.throws(()=>send(h,'bonus',{step:0,move:1}),{status:409})
   send(g,'answer',{choice:0})
   assert.equal(see(g).me.turn,undefined)
@@ -83,7 +89,7 @@ for(const {id,name} of modes) test(name+' works for both players, guards turns a
       const s=see(g)
       assert.ok(validArcade(id,s.me))
       assert.match(turnScreen(s),/mini-game/)
-      const move=best(id,s.me.turn)
+      const move=id==='cyber'?s.me.turn.options.indexOf(hostWord):best(id,s.me.turn)
       send(g,'bonus',{step:i,move})
       assert.throws(()=>send(g,'bonus',{step:i,move}),{status:409})
     }
@@ -112,24 +118,23 @@ for(const {id,name} of modes) test(name+' works for both players, guards turns a
   }
 })
 
-test('memory and café turns each have one solution and build their own streaks',()=>{
-  for(const id of ['cyber','cafe']) {
-    const p=startPlayer(id)
-    for(let i=0;i<14;i++){
-      answer(id,p,i)
-      const t=p.turn
-      assert.equal(new Set(t.options).size,3)
-      const choice=best(id,t)
-      assert.ok(choice>=0)
-      if(id==='cafe')assert.ok(!t.options.includes(t.ready))
-      playTurn(id,p,choice)
-      assert.equal(p.arcade.meter,i+1)
-    }
-    answer(id,p)
-    playTurn(id,p,(best(id,p.turn)+1)%3)
-    assert.equal(p.result.bonus,0)
-    assert.equal(p.arcade.meter,0)
+test('café orders have one solution and build a tip streak',()=>{
+  const id='cafe'
+  const p=startPlayer(id)
+  for(let i=0;i<14;i++){
+    answer(id,p,i)
+    const t=p.turn
+    assert.equal(new Set(t.options).size,3)
+    const choice=best(id,t)
+    assert.ok(choice>=0)
+    assert.ok(!t.options.includes(t.ready))
+    playTurn(id,p,choice)
+    assert.equal(p.arcade.meter,i+1)
   }
+  answer(id,p)
+  playTurn(id,p,(best(id,p.turn)+1)%3)
+  assert.equal(p.result.bonus,0)
+  assert.equal(p.arcade.meter,0)
 })
 
 test('fuel, production and shields carry over with different tradeoffs',()=>{

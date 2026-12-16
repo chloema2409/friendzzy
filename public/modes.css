@@ -123,12 +123,30 @@ dialog:has(#shared) h2{margin-bottom:12px}
 .play-cyber .mini-banner strong{color:#6efcea}
 .play-cyber .puzzle,.play-cyber .turn-footer,.play-cyber.mini-game{background:#211b43;color:#fff}
 .play-cyber .puzzle p,.play-cyber .turn-footer{color:#cfc3ff}
-.signal-code{font:900 clamp(17px,4.1vw,23px)/1.25 ui-monospace,monospace;color:#ffd778;white-space:nowrap}
-.signal-code b{color:#6efcea}
-.signal-show .signal-code{display:block;margin:20px auto 26px;font-size:clamp(19px,4.8vw,34px)}
-.signal-guess .mini-options{flex-direction:column;max-width:344px;gap:12px}
-.signal-guess .mini-choice{background:#403269;border:2px solid #9477db;padding:9px}
-.signal-guess .mini-choice:hover{border-color:#6efcea;background:#514288}
+.vault-page{max-width:650px}
+.vault-page .mini-banner strong{overflow-wrap:anywhere}
+.vault-page .mini-banner .pal{width:27px;height:27px}
+.password-cards{display:grid;gap:13px;max-width:404px;margin:20px auto}
+.password-card{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;border-radius:15px;border:2px solid var(--neon);background:linear-gradient(115deg,#3d2e70,#312855);box-shadow:0 4px 0 #100c29;font:900 clamp(18px,4vw,23px)/1.2 ui-monospace,monospace;color:white;--neon:#6efcea}
+.password-card:nth-child(2){--neon:#ffe286}
+.password-card:nth-child(3){--neon:#ffa6d5}
+.password-card span{display:grid;place-items:center;width:36px;height:36px;background:var(--neon);border-radius:11px;color:#211b43}
+.password-card>svg{color:var(--neon)}
+.password-card:enabled:is(:hover,:focus-visible){background:#533e90;outline:2px solid var(--neon);outline-offset:3px}
+.password-card:enabled:active{transform:translateY(3px);box-shadow:none}
+.password-card:disabled{text-decoration:line-through;opacity:.5}
+.vault-target,.vault-ready,.vault-wait,.vault-note{display:flex;align-items:center;justify-content:center;gap:8px}
+.vault-target,.vault-ready{margin:0 auto 13px;font-size:19px;color:#8dffec;overflow-wrap:anywhere}
+.vault-target .pal{width:44px;height:44px}
+.vault-wait{flex-wrap:wrap;margin-bottom:16px}
+.vault-wait .player-tag{padding:6px 12px 6px 6px;border-radius:24px;background:#493977;max-width:100%}
+.vault-wait button{padding:4px}
+.puzzle .vault-note{font-size:14px;margin-bottom:12px}
+@media(max-width:400px){
+  .password-card{padding:9px 10px;gap:5px;font-size:17px}
+  .password-card span{width:29px;height:29px;border-radius:8px}
+  .vault-page .mini-banner{gap:9px}
+}
 /* Café orders, upgrades and treasure */
 .play-cafe .mini-choice{background:#ffe1ee}
 .food{display:grid;justify-items:center;gap:5px;font-size:15px}
@@ -335,6 +353,5 @@ button.tile:active:enabled{transform:translateY(2px);box-shadow:inset 0 3px #422
   .play-logic .tile{font-size:18px;min-height:60px}
   .tower-post{min-height:112px}
   .play-trail .game-readout{font-size:25px}
-  .signal-guess .mini-choice{padding-inline:2px}
   .mini-banner h3{overflow-wrap:anywhere}
 }

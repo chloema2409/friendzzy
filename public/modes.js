@@ -1,23 +1,10 @@
 // The room owner (or the solo game) generates each turn and awards all points.
 import {points, shuffle, accepts} from './rules.js'
 
+import { newVault, vaultTurn, resolveVault, validVaultTurn } from './cyber.js'
 import { makeTurn, playArcade, validBoard } from './arcade.js'
 import { modeInfo } from './library.js'
 export { modeInfo, modes } from './library.js'
-
-const handles=['AuraFarm','LockedIn','SixSeven','ClutchMode','NoCap','Lowkey','MainChar','WChat','InfiniteAura','InMyEra','OnLoop','SideQuest','PeakForm','ZeroPing','LevelMax','VibeCheck']
-function signal(p,index) {
-  const tag=handles[(index+(p.id||1)-1)%handles.length]
-  const other=shuffle(handles.filter(h=>h!==tag))[0]
-  const digits=Array.from({length:Math.min(5,2+Math.floor(p.arcade.wins/2))},()=>random(10))
-  const code=tag+'_'+digits.join('')
-  const position=random(digits.length)
-  const decoy=other+'_'+digits.join('')
-  digits[position]=(digits[position]+1+random(9))%10
-  return {code,options:shuffle([code,decoy,tag+'_'+digits.join('')])}
-}
-const isSignal=value=>typeof value==='string'&&(/^[1-6]{3,6}$/.test(value)||
-  (handles.includes(value.split('_')[0])&&/^[A-Za-z]+_[0-9]{2,5}$/.test(value)))
 
 export const desserts=[36,37,38,39,40,41]
 const random=n=>Math.floor(crypto.getRandomValues(new Uint32Array(1))[0]*n/4294967296)
@@ -25,6 +12,7 @@ const check=ok=>{if(!ok) throw Object.assign(new Error('Choose an available move
 
 export function startPlayer(id) {
   return {score:0,hits:0,answer:null,earned:0,streak:0,
+    ...(id==='cyber'?{vault:newVault()}:{}),
     ...(id==='classic'?{}:{arcade:{meter:id==='rally'?1:id==='keep'?2:0,bonus:0,wins:0}})}
 }
 export function clearAnswer(p) {
@@ -35,13 +23,13 @@ export function clearAnswer(p) {
   delete p.secret
 }
 export function publicPlayer(p) {
-  const {secret,...rest}=p
+  const {secret,vault,...rest}=p
   return structuredClone(rest)
 }
 
-function challenge(id,p,index) {
+function challenge(id,p,index,players) {
   switch(id) {
-    case 'cyber':return signal(p,index)
+    case 'cyber':return vaultTurn(p,players,index)
     case 'cafe': {
       const food=shuffle(desserts)
       const order=shuffle(food.slice(0,2))
@@ -60,22 +48,21 @@ function challenge(id,p,index) {
     default:return makeTurn(id,p,index)
   }
 }
-export function revealAnswer(id,p,question,index) {
+export function revealAnswer(id,p,question,index,players=[]) {
   if(!accepts(question,p.answer)) {
     p.streak=0
-    if(id==='cyber'||id==='cafe') p.arcade.meter=0
+    if(id==='cafe') p.arcade.meter=0
     return
   }
   p.hits++
   p.earned=points(++p.streak)
   p.score+=p.earned
-  if(id && id!=='classic') p.turn=challenge(id,p,index)
+  if(id && id!=='classic') p.turn=challenge(id,p,index,players)
 }
 
 export const rallyPoints=(fuel,comet)=>65*fuel+(comet?35:0)
 export const factoryIncome=machines=>20*machines
 export const shieldChoices=[{name:'Fortify',gain:2,prize:55},{name:'Patrol',gain:1,prize:85},{name:'Collect',gain:0,prize:130}]
-export const signalPrize=chain=>80+Math.min(chain,4)*15
 export const tipPrize=chain=>75+Math.min(chain,5)*10
 // Hidden prizes and answers stay on the host.
 // Players submit a selection, never a score.
@@ -92,11 +79,7 @@ export function playTurn(id,p,move) {
   }
   switch(id) {
     case 'cyber':
-      check(move<3)
-      if(t.options[move]===t.code) {
-        const prize=signalPrize(a.meter++)
-        win(prize,'Connected! '+t.code+' lit up the city.')
-      } else {a.meter=0;win(0,'Signal lost. The code was '+t.code+'.')}
+      resolveVault(p,move,win)
       break
     case 'cafe': {
       check(move<3)
@@ -174,7 +157,7 @@ export function validArcade(id,p) {
   if(typeof t!=='object'||r) return false
   const trio=test=>Array.isArray(t.options)&&t.options.length===3&&t.options.every(test)
   switch(id){
-    case 'cyber':return isSignal(t.code)&&trio(isSignal)
+    case 'cyber':return validVaultTurn(t)
     case 'cafe':return int(t.customer,11)&&Array.isArray(t.order)&&t.order.length===2&&t.order.every(n=>desserts.includes(n))&&desserts.includes(t.ready)&&trio(n=>desserts.includes(n))
     case 'fish':return int(t.center,75)
     case 'keep':return int(t.flames,3)

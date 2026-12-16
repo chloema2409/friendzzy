@@ -1,6 +1,6 @@
 // The order here is also the order in the game picker.
 const library=[
-  ['cyber','Cyber Hack','Match the handle and code to keep your streak.','Memory'],
+  ['cyber','Cyber Hack','Pick a password and guess your rivals’ picks.','Strategy'],
   ['drift','Star Drift','Dodge asteroids and steer through star fields.','Space'],
   ['fish','Fin Frenzy','Reel in a prize catch at just the right time.','Ocean'],
   ['cafe','Pal Café','Serve sweet orders and earn tips.','Puzzles'],

@@ -23,13 +23,13 @@ All modes are unlocked year-round. **Host** and **Pass & Play** offer 24 games. 
 | Space | Star Drift, Moon Miner, Rocket Rally, Warp Gates | Star Map |
 | Ocean | Fin Frenzy, Treasure Cove, Deep Dive, Reef Rescue | Tide Tactics |
 | Arcade | Snow Stack, Air Mail, Vault Run | Neon Maze, Gem Cascade |
-| Strategy | Dragon Keep, High Voltage, Pal Factory, Orchard Rush | Sky Towers, Bloom Burst |
+| Strategy | Dragon Keep, High Voltage, Pal Factory, Orchard Rush, Cyber Hack | Sky Towers, Bloom Burst |
 | Puzzles | Pal Café, Potion Pop, Dino Dig, Wild Trail, Prism Shift | Word Wing, Tile Shuffle, Mirror Lake, Cake Scales, Colour Lab |
-| Memory | Cyber Hack, Ghost Lights, Beat Drop | Dream Pairs |
+| Memory | Ghost Lights, Beat Drop | Dream Pairs |
 
 **Classic** is always available under **All** and skips the bonus game. **Solo only** shows just the 12 extra games.
 
-In **Cyber Hack**, remember a fictional handle and its digits, then spot the exact match among lookalikes. The game cycles through 16 names and adds more digits as you win. Your profile and leaderboard name stay the same.
+In **Cyber Hack**, everyone taps one of three fictional game passwords before question one. The timer starts after all players choose. Pass & Play lets each person pick in private. Answer correctly to guess a rival’s password for 120 bonus points. The game crosses out previous misses and moves on from vaults you’ve opened. When playing alone or after opening all rivals’ vaults, you play against Byte Bot. You earn 30 extra points if the bot guesses wrong. Play Again deals new choices. Your account password is separate.
 
 In **Star Drift**, pick a lane on each of three rows to dodge rocks and collect stars. In **Fin Frenzy** and **Snow Stack**, you can time the moving marker yourself or use the steady option for a guaranteed score.
 

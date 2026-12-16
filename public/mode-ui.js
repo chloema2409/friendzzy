@@ -1,6 +1,6 @@
 import { availableModes } from './library.js'
 import { arcadePuzzle } from './arcade-ui.js'
-import { modeInfo, signalPrize, tipPrize, rallyPoints, factoryIncome, shieldChoices } from './modes.js'
+import { modeInfo, tipPrize, rallyPoints, factoryIncome, shieldChoices } from './modes.js'
 import { scene, prop } from './mode-art.js'
 import { icon, esc, pal } from './ui.js'
 import { avatars } from './collection.js'
@@ -34,16 +34,39 @@ const smallPal=id=>`<span class="food">${pal(id)}<b>${avatars[id]}</b></span>`
 const button=(move,name,detail='',disabled=false)=>`<button data-do="bonus" data-id="${move}" class="mini-choice" ${disabled?'disabled':''}>${name}${detail?'<small>'+detail+'</small>':''}</button>`
 const row=content=>`<div class="mini-options">${content}</div>`
 const heading=(title,desc)=>`<h2>${title}</h2><p>${desc}</p>`
-const handle=code=>`<span class="signal-code"><b>@${esc(code.split('_')[0])}</b>${code.includes('_')?'_'+esc(code.split('_')[1]):''}</span>`
+function passwordCards(options,action,misses=[]) {
+  return `<div class="password-cards">${options.map((word,i)=>`<button class="password-card" data-do="${action}" data-id="${i}" ${misses.includes(word)?'disabled':''}>
+    <span>${icon(misses.includes(word)?'close':'lock',20)}</span>${esc(word)}${icon('right',21)}
+  </button>`).join('')}</div>`
+}
+export function vaultScreen(s,solo=false) {
+  const {me,host,players,waiting=[]}=s
+  const choices=solo?me.vault.options:waiting.includes(me?.id)?me.vaultChoices:null
+  const rival=solo||players.length===1?'Byte Bot':'Your rivals'
+  const pending=players.filter(p=>waiting.includes(p.id))
+  return `<div class="wrap game theme-cyber arcade-game vault-page">
+    <section class="panel mini-game play-cyber">
+      <div class="mini-banner">${scene('cyber')}<div><h3>Cyber Hack</h3>
+        <strong>${me?pal(me.avatar)+esc(me.name):'Game host'}</strong></div></div>
+      <div class="puzzle">${choices?
+        heading('Choose your password','Tap one to lock your vault. '+rival+' will try to guess it.')+
+        passwordCards(choices,'lock')+`<p class="vault-note">${icon('lock',15)} For this game only. No typing needed.</p>`:
+        heading(me?'Password locked!':'Players are choosing','The quiz starts when everyone has picked.')+
+        `<div class="vault-ready" role="status">${players.length-pending.length} of ${players.length} ready</div>
+        <div class="vault-wait">${pending.map(p=>`<span class="player-tag">${pal(p.avatar)}${esc(p.name)}
+          ${host?`<button data-do="remove" data-id="${p.id}" aria-label="Remove ${esc(p.name)}">${icon('close',18)}</button>`:''}</span>`).join('')}</div>`}
+      </div>
+    </section>
+  </div>`
+}
 const meter=(full,total)=>`<div class="cells">${Array.from({length:total},(_,i)=>`<i class="${i<full?'charged':''}"></i>`).join('')}</div>`
 function puzzle(id,p) {
   const t=p.turn, n=p.arcade.meter
   switch(id) {
     case 'cyber':
-      return `<div class="signal-show">${heading('Lock in the handle','Remember the name and digits for '+signalPrize(n)+' bonus points.')}
-        ${handle(t.code)}<button data-do="hide-signal" class="btn purple">Hide & play ${icon('right',18)}</button></div>
-        <div class="signal-guess" hidden>${heading('Which handle did you see?','Match both the name and the digits.')}
-        ${row(t.options.map((code,i)=>button(i,handle(code))).join(''))}</div>`
+      return `<div class="vault-target">${pal(t.avatar)}<strong>${esc(t.name)}’s vault</strong></div>`+
+        heading('Which password did they pick?',t.bot?'A match earns 120 pts. Keep another 30 if Byte Bot misses yours.':'Pick the right one for 120 points. Wrong guesses get crossed off.')+
+        passwordCards(t.options,'bonus',t.misses)
     case 'cafe':
       return heading('Finish the order','One treat is ready. Pick the missing one for a '+tipPrize(n)+' point tip.')+
         `<div class="cafe-order">${pal(t.customer)}<div class="order-bubble">${t.order.map(smallPal).join('<b>+</b>')}</div>

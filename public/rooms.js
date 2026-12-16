@@ -1,4 +1,5 @@
 import { avatars, times, validate, shuffle } from './rules.js'
+import { lockVault, newVault } from './cyber.js'
 import { canPlay } from './library.js'
 import { stepOf } from './arcade.js'
 import { startPlayer, clearAnswer, revealAnswer, publicPlayer, playTurn } from './modes.js'
@@ -17,6 +18,10 @@ function addPlayer(room, key, { name, avatar }) {
 }
 
 function startQuestion(room, now) {
+  if(room.gameMode==='cyber'&&[...room.players.values()].some(p=>p.vault.pick===null)) {
+    room.phase='vault'
+    return
+  }
   room.phase = 'question'
   room.index++
   room.deadline = room.time ? now + room.time * 1000 : null
@@ -26,10 +31,16 @@ function startQuestion(room, now) {
 function reveal(room) {
   const question = room.questions[room.index]
   room.phase = 'reveal'
-  for (const p of room.players.values()) revealAnswer(room.gameMode,p,question,room.index)
+  const players=[...room.players.values()]
+  for (const p of players) revealAnswer(room.gameMode,p,question,room.index,players)
 }
 
 function advanceIfReady(room, now) {
+  if(room.phase==='vault') {
+    if(!room.players.size) room.phase='lobby'
+    else if([...room.players.values()].every(p=>p.vault.pick!==null)) startQuestion(room,now)
+    return
+  }
   if (room.phase === 'question' && ((room.deadline && room.deadline <= now) ||
       [...room.players.values()].every(p => p.answer != null))) reveal(room)
 }
@@ -45,6 +56,10 @@ function snapshot(room, key, now) {
     players: [...room.players.values()].map(({ id, name, avatar, score, answer, hits, turn, arcade }) =>
       ({ id, name, avatar, score, hits, answered: answer !== null, playing:!!turn, bonus:arcade?.bonus||0 })).sort((a, b) => b.score - a.score)
   }
+  if(room.phase==='vault') {
+    if(me?.vault.pick===null) state.me.vaultChoices=[...me.vault.options]
+    state.waiting=[...room.players.values()].filter(p=>p.vault.pick===null).map(p=>p.id)
+  }
   if (room.phase === 'question' || room.phase === 'reveal') {
     const { text, answers, correct } = room.questions[room.index]
     state.question = { text, answers }
@@ -56,6 +71,25 @@ function snapshot(room, key, now) {
 
 export class Rooms {
   sessions = new Map()
+
+  restore(room) {
+    room.players=new Map(room.players)
+    // A host may refresh a saved game from before Cyber Hack had vaults.
+    // Keep scored questions and restart only an unfinished question after the picks.
+    if(room.gameMode==='cyber'&&[...room.players.values()].some(p=>!p.vault)) {
+      for(const player of room.players.values()) {
+        player.vault=newVault()
+        if(room.phase==='question') clearAnswer(player)
+        if(player.turn?.code) delete player.turn
+      }
+      if(room.phase==='question') {
+        room.phase='vault'
+        room.index--
+        room.deadline=null
+      }
+    }
+    this.sessions.set(room.code,room)
+  }
 
   expire(now = Date.now()) {
     for (const [code, room] of this.sessions) {
@@ -99,10 +133,13 @@ export class Rooms {
     if (action === 'state') return snapshot(room, key, now)
     if (action === 'leave') {
       if (host) this.sessions.delete(room.code)
-      else room.players.delete(key)
+      else {
+        room.players.delete(key)
+        if(room.phase==='vault') advanceIfReady(room,now)
+      }
       return {}
     }
-    check(host || action === 'answer' || action === 'bonus', 'Only the host can do that.', 403)
+    check(host || action === 'lock' || action === 'answer' || action === 'bonus', 'Only the host can do that.', 403)
     check(data.round === room.round && data.index === room.index && data.phase === room.phase, 'The game has moved on.', 409)
     switch (action) {
       case 'participate':
@@ -111,8 +148,10 @@ export class Rooms {
         else addPlayer(room, key, data)
         break
       case 'remove':
-        check(room.phase === 'lobby', 'Wait for the lobby.')
-        for (const [k, p] of room.players) if (p.id === data.id && k !== key) room.players.delete(k)
+        check(room.phase==='lobby'||room.phase==='vault','Wait for the lobby.')
+        for (const [k,p] of room.players) if(p.id===data.id&&k!==key&&
+          (room.phase==='lobby'||p.vault.pick===null)) room.players.delete(k)
+        if(room.phase==='vault') advanceIfReady(room,now)
         break
       case 'start':
         check(room.phase === 'lobby' && room.players.size, 'Wait for a player to join.')
@@ -120,6 +159,11 @@ export class Rooms {
         room.time = data.time
         if (data.shuffle) room.questions = shuffle(room.questions)
         startQuestion(room, now)
+        break
+      case 'lock':
+        check(room.phase==='vault'&&player,'Password selection is closed.',409)
+        lockVault(player,data.choice)
+        advanceIfReady(room,now)
         break
       case 'answer':
         check(player && room.phase === 'question' && player.answer === null, 'Already answered.', 409)

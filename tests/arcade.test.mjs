@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { lockVault } from '../public/cyber.js'
 import { Rooms } from '../public/rooms.js'
 import { allModes } from '../public/library.js'
 import { makeTurn, neighbours, stepOf, words } from '../public/arcade.js'
@@ -9,6 +10,7 @@ import { turnScreen, turnResult } from '../public/mode-ui.js'
 const question={text:'Pick a planet',answers:['Mars','Moon'],correct:0}
 const begin=id=>{
   const p=startPlayer(id)
+  if(id==='cyber')lockVault(p,2)
   p.answer=0
   revealAnswer(id,p,question,0)
   return p
@@ -48,23 +50,6 @@ test('solo exclusives cannot be hosted even with a direct room request',()=>{
   for(const {id} of allModes.filter(m=>m.soloOnly)){
     assert.throws(()=>room.handle('host',{gameMode:id,name:'Player',avatar:0,set:{title:'Test',questions:[question]}}),/Choose a game mode/)
   }
-})
-
-test('Cyber Hack rotates handles and has exactly one match for both parts',()=>{
-  const p=startPlayer('cyber')
-  const seen=new Set()
-  for(let i=0;i<16;i++) {
-    const {code,options}=beginSignal(i)
-    const [handle,digits]=code.split('_')
-    seen.add(handle)
-    assert.match(digits,/^\d{2,5}$/)
-    assert.equal(options.filter(v=>v===code).length,1)
-    assert.equal(options.filter(v=>v.startsWith(handle+'_')).length,2)
-    assert.equal(options.filter(v=>v.endsWith('_'+digits)).length,2)
-  }
-  function beginSignal(i){p.answer=0;revealAnswer('cyber',p,question,i);return p.turn}
-  assert.equal(seen.size,16)
-  assert.ok(['AuraFarm','LockedIn','SixSeven'].every(s=>seen.has(s)))
 })
 
 test('room board data rejects missing, oversized or non-numeric fields',()=>{
