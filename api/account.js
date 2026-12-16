@@ -1,12 +1,20 @@
-import {get, put, del, BlobPreconditionFailedError} from '@vercel/blob'
+import {get, head, put, del, BlobNotFoundError, BlobPreconditionFailedError} from '@vercel/blob'
 import {accountService} from '../lib/accounts.js'
 
 const file=key=>(process.env.VERCEL_ENV==='production'?'live/':'preview/')+key+'.json'
 const accounts=accountService({
   async read(key) {
-    const result=await get(file(key),{access:'private',useCache:false})
+    // Use the storage API's version for conditional writes. A streamed HTTP
+    // response can have a different ETag after compression. Read metadata
+    // first so a change between requests fails the write instead of winning.
+    const path=file(key)
+    let meta
+    try { meta=await head(path) }
+    catch(err) { if(err instanceof BlobNotFoundError) return null;throw err }
+    if(!meta.etag) throw new Error('Missing version')
+    const result=await get(path,{access:'private',useCache:false})
     if(!result) return null
-    return {tag:result.blob.etag,value:await new Response(result.stream).json()}
+    return {tag:meta.etag,value:await new Response(result.stream).json()}
   },
   async write(key,value,tag) {
     try {
