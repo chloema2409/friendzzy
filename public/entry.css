@@ -7,7 +7,7 @@
 .wordmark span{-webkit-text-stroke:.095em #35224e;paint-order:stroke fill}
 .wordmark img{width:.88em;transform:rotate(-10deg)}
 .wordmark em{color:#ffe047;font-style:normal}
-.friends{width:min(88vw,81svh,738px);display:block;filter:drop-shadow(0 6px 0 #2c486416)}
+.friends{width:min(88vw,81svh,738px);aspect-ratio:740/404;display:block;filter:drop-shadow(0 6px 0 #2c486416)}
 .entry-buttons{display:flex;gap:18px;justify-content:center;align-items:stretch;margin-top:clamp(12px,3.3svh,38px)}
 .entry-buttons .big{min-height:66px;padding:11px 32px 16px;font-size:26px;letter-spacing:.1px;border-radius:21px;gap:12px;box-shadow:0 5px var(--ink),inset 0 -6px var(--base),inset 0 4px #ffffff57}
 .entry-buttons .yellow{min-width:188px}
