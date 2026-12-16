@@ -1,6 +1,6 @@
 // Small original vector stickers. Shapes share a 100-unit viewBox so they stay crisp
 // as a miniature profile picture and at the larger pack-opening size.
-const red='#ec4156', ink='#322343', snow='#fff9ec', pink='#ff90af', rose='#ed4772', gold='#ffd349', sea='#64dafa', mint='#6fe096', leaf='#22ad73', violet='#a57af5', caramel='#df8d49', peach='#ffc38b'
+const red='#ec4156', ink='#322343', snow='#fff9ec', pink='#ff90af', rose='#ed4772', gold='#ffd349', sea='#64dafa', mint='#6fe096', leaf='#22ad73', violet='#a57af5', caramel='#df8d49', warmTan='#ffc38b'
 const P=(path,fill='none',width=3.5,stroke)=>`<path d="${path}" fill="${fill}" stroke-width="${width}"${stroke?' stroke="'+stroke+'"':''}/>`
 const E=(x,y,rx,ry,c,w=0)=>`<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="${c}" stroke-width="${w}"/>`
 const R=(x,y,w,h,s,c,l=3.5)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${s}" fill="${c}" stroke-width="${l}"/>`
@@ -38,7 +38,7 @@ const caramelCup=P('M17 48L23 84Q50 95 77 84L83 48Z','#e483a2')+P('M23 58L28 81Q
 const buttercream=P('M13 51Q5 39 25 33Q22 23 37 21Q48 20 49 11Q72 14 68 27Q80 28 78 36C99 41 86 63 70 51Q61 60 49 51Q33 62 26 51Q20 58 13 51Z','#fff5ed')+P('M14 48Q18 53 26 46Q35 56 49 45Q60 53 70 45Q79 52 85 45C83 53 79 54 70 49Q60 57 49 49Q34 58 26 49Q18 55 14 48Z','#ffacd5',0)+P('M25 33Q58 36 68 27M38 21Q53 24 58 18','none',1.7)
 const bow=mirror(P('M50 81Q27 63 31 88Q36 97 50 85Z',rose,2.7))+E(50,83,6,6,gold,2)
 const antlers=mirror(P('M33 34Q21 28 23 10M23 22Q12 24 11 14','none',6))
-const deer=ears('#ce7552',true,peach)+head('#e89553')+mirror(E(32,39,4,3,snow))+bib()+face(56,1,'cat')+antlers
+const deer=ears('#ce7552',true,warmTan)+head('#e89553')+mirror(E(32,39,4,3,snow))+bib()+face(56,1,'cat')+antlers
 const fir=P('M50 9L25 40H34L15 62H26L9 84H91L74 62H85L66 40H75Z','#30c886')
 const blossom=(c,x,y,d=1)=>G(`translate(${x} ${y}) scale(${d})`,each(5,i=>G('rotate('+i*72+')',E(0,-12,10,12,c,2.5)))+E(0,0,9,9,gold,2))
 const moon=(c=gold)=>P('M65 14C16 -3 -13 78 46 88Q81 92 90 58C58 81 30 37 65 14Z',c)
@@ -143,18 +143,18 @@ function ladybug() {
   return feelers+body+wings+head
 }
 
-function gardenPeach() {
-  const leaves=P('M49 32Q48 18 55 8','none',4)+
-    P('M49 28Q32 29 21 9Q45 4 49 28Z','#8bd559',3)+
-    P('M50 28C56 9 70 6 86 9Q77 34 50 28Z','#29c682',3.2)+
-    P('M54 27L72 17','none',2.1)
-  const fruit=P('M50 31C28 17 7 31 8 55C9 77 31 85 44 90Q50 95 56 90C69 85 91 77 92 55C93 31 72 17 50 31Z','#ff8296')+
-    P('M49 33C28 20 8 34 11 56Q15 79 47 86C70 88 91 65 89 47Q82 23 55 32Q68 38 64 49Q61 38 49 33Z','#ffb08a',0)+
-    P('M15 49Q21 19 49 34Q63 42 60 54Q42 43 15 49Z','#ffd59b',0)+
-    P('M49 31Q62 34 63 46','none',2.5,'#dc5865')
-  const smile=brightEye(32,57,6.8)+P('M62 58Q68 49 74 58','none',4.4)+rosy(25,67,.9)+
-    P('M43 62Q50 65 57 62Q56 72 50 72Q44 72 43 62Z','#ff7394',2.6)
-  return leaves+fruit+shine(27,39)+smile
+function appleTree() {
+  const trunk=P('M40 61L39 78Q38 86 30 91Q26 96 41 95L50 93L59 95Q74 96 70 91Q62 86 61 78L60 61Z','#c37743')+
+    P('M43 70L43 80Q42 87 37 91L50 89L60 91Q56 84 56 74Z','#edac5d',0)+
+    P('M48 78L47 85','none',2,'#9c5539')
+  const canopy=P('M27 73C6 75-2 54 12 42C5 27 16 13 32 16C42-1 65 1 72 18C88 15 97 32 89 44C103 59 89 78 72 73Q62 81 50 74Q38 82 27 73Z','#36b978')+
+    P('M11 55Q10 47 17 44Q9 22 34 20C43 2 64 7 70 22Q90 19 85 43Q96 54 84 63Q75 70 65 64Q53 74 39 65Q19 72 11 55Z','#86df61',0)+
+    P('M35 23Q44 5 60 15Q50 14 46 24L39 25Q30 28 27 37Q21 31 15 35Q19 20 35 23Z','#d6f885',0)
+  const apple=(x,y)=>G(`translate(${x} ${y})`,P('M0-6Q-1-11 5-12','none',2.6)+
+    E(0,0,7.5,7.8,'#ff4958',2.4)+E(-2.2,-2.6,2,2,'#ffecd4'))
+  return trunk+canopy+apple(23,34)+apple(52,21)+apple(77,35)+
+    brightEye(33,49,6.5,'#648459')+brightEye(67,49,6.5,'#648459')+rosy(25,59,.86)+
+    P('M44 55Q50 58 56 55Q55 64 50 64Q45 64 44 55Z','#ff7890',2.4)
 }
 function dragon(n){
   const body=[violet,'#ff6548','#93e3ff','#6ad579','#ff9adb','#7171ca'][n]
@@ -183,7 +183,7 @@ function sticker(i) {
     case 15:return R(40,74,20,20,4,caramel)+fir+star(50,16,1.1)+face(59,.83,'happy')+mirror(E(30,72,4,4,red,1.8))
     case 16:return E(50,49,39,39,'#c57d47',3.5)+E(50,49,33,33,snow)+E(50,49,29,29,'#dc934e')+face(48,.91,'happy')+bow
     case 17:return kitten(snow,rose)+P('M42 27L35 41L46 39L55 26M64 28L55 44L68 41L73 26',red,0)+face(55,1,'cat')+G('translate(16 4) scale(.93)',clover)
-    case 19:return head('#fc8a35')+E(50,57,32,21,peach)+face(55,.88,'happy',true)+R(23,6,54,33,6,leaf)+R(13,32,74,10,5,mint)+R(22,22,56,11,1,ink,0)+R(41,21,18,14,2,gold,2)
+    case 19:return head('#fc8a35')+E(50,57,32,21,warmTan)+face(55,.88,'happy',true)+R(23,6,54,33,6,leaf)+R(13,32,74,10,5,mint)+R(22,22,56,11,1,ink,0)+R(41,21,18,14,2,gold,2)
     case 20:return head('#595779')+each(5,n=>E(22+14*n,28-11*Math.sin(n*.8),11,9,gold,2.7))+R(12,33,76,10,5,'#7e6abb')+face(60,1,'happy')+glint(35,20,.8)
     case 21:return kitten('#46dca4',snow)+crown+face(56,1,'cat')+bow
     case 22:return rainbow()+G('translate(0 13)',cloud()+face(56,1,'happy'))
@@ -208,7 +208,7 @@ function sticker(i) {
     case 47:return R(23,35,54,54,21,snow)+P('M7 46Q16 -22 76 16Q92 27 94 51Q70 43 42 49Q8 56 7 46Z',red)+mirror(E(25,34,7,7,snow))+E(52,22,10,8,snow)+face(65,.73)
     case 48:return E(50,49,34,35,violet,3.5)+P('M15 53Q-17 66 29 66Q96 63 88 42Q113 47 82 68Q48 87 7 73Q-5 65 15 53Z',gold,2.8)+face(45,.85,'happy')+shine(36,25)
     case 49:return mirror(P('M30 36L23 11')+E(23,11,7,7,mint,3))+head(mint)+mirror(E(28,54,10,12,ink))+face(55,1.1,'happy')
-    case 50:return E(50,50,44,44,snow,3.5)+E(50,50,36,34,'#6d60aa',3)+G('translate(11 12) scale(.78)',kitten(peach)+face(56,1,'cat'))+shine(28,27)
+    case 50:return E(50,50,44,44,snow,3.5)+E(50,50,36,34,'#6d60aa',3)+G('translate(11 12) scale(.78)',kitten(warmTan)+face(56,1,'cat'))+shine(28,27)
     case 51:return moon()+face(59,.81,'smile',true)+star(72,29,1.3)+glint(81,47,.8)
     case 52:return P('M12 51L76 5L67 21L98 8L60 75Z',rose)+P('M30 50L72 23L62 36L79 27L49 64Z',gold,0)+E(37,61,30,29,'#ff9854',3.5)+G('translate(-13 0)',face(57,.82,'happy'))
     case 53:return P('M50 13V32')+E(50,14,9,9,red,3)+R(5,40,90,26,9,blue)+R(13,25,74,58,14,'#b5c8fa')+R(19,35,62,39,11,ink)+mirror(R(28,45,7,15,3,sea,0))+R(44,60,12,4,2,sea,0)
@@ -223,8 +223,8 @@ function sticker(i) {
     case 62:return mirror(E(25,32,18,23,violet,3)+E(24,70,17,16,pink,3)+E(26,32,8,11,gold))+G('translate(18 12) scale(.64)',head(rose)+face(55,1,'happy'))
     case 63:return ladybug()
     case 64:return G('translate(0 -13)',head(leaf))+R(17,58,66,15,5,'#ffab77')+P('M21 73H79L71 90H29Z','#de7154')+face(37,.86)+blossom(pink,63,17,.6)
-    case 65:return gardenPeach()
-    case 66:return head(peach)+mirror(P('M38 27Q3 4 6 54Q18 75 30 42Z','#985334'))+bib()+face(56,.91,'cat')+E(50,71,5,6,pink,1.5)
+    case 65:return appleTree()
+    case 66:return head(warmTan)+mirror(P('M38 27Q3 4 6 54Q18 75 30 42Z','#985334'))+bib()+face(56,.91,'cat')+E(50,71,5,6,pink,1.5)
     case 67:return hamster()
     case 68:return calico()
     case 69:return ears('#d9d3e1',true)+head('#d9d3e1')+mirror(P('M8 72L23 67M8 62L22 64','none',2))+bib()+face(55,.92,'cat')

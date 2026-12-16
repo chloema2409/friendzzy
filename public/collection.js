@@ -1,4 +1,4 @@
-// Keep the same slot for each starter so saved profiles and collections still work.
+// Saved profiles use numeric IDs. Keep every Pal in its slot when replacing artwork.
 export const starters = ['Marmalade','Frog','Bunny','Penguin','Bear','Elephant',
   'Fox','Panda','Koala','Husky','Chick','Axolotl']
 
@@ -19,7 +19,7 @@ export const packs = [
     names:['Orbit','Nova','Cosmo','Luna','Comet','Astro']},
   {name:'Spooky Season', month:10, color:'#a75adb', dark:'#502577', tint:'#f1dcff',
     names:['Pumpkin','Boo','Bat','Midnight','Bones','Spellcat']},
-  {name:'Garden Party',color:'#38c6a0',dark:'#178562',tint:'#d7fff1',names:['Honeybee','Daisy','Butterfly','Ladybug','Cactus','Peach']},
+  {name:'Garden Party',color:'#38c6a0',dark:'#178562',tint:'#d7fff1',names:['Honeybee','Daisy','Butterfly','Ladybug','Cactus','Apple Tree']},
   {name:'Pet Shop',color:'#ef7e47',dark:'#b54c66',tint:'#ffe3d6',names:['Cookie','Hamster','Calico','Mouse','Pip','Toffee']},
   {name:'Breakfast Club',color:'#ffc43c',dark:'#da6a21',tint:'#fff1c4',names:['Toast','Pancake','Sunny','Banana','Croissant','Milk']},
   {name:'Dino Valley',color:'#92cd3b',dark:'#369254',tint:'#efffb8',names:['Rex','Tricera','Sky','Hatchling','Nessie','Stego']},
