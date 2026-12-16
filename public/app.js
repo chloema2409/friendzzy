@@ -1,7 +1,9 @@
 import { enter, saver } from './accounts.js'
 import { covers, times, validate, shuffle, accepts, correctIds } from './rules.js'
 import { modeInfo, startPlayer, clearAnswer, revealAnswer, playTurn } from './modes.js'
-import { modeGallery, modeBanner, turnScreen, turnResult } from './mode-ui.js'
+import { canPlay } from './library.js'
+import { stepOf } from './arcade.js'
+import { modeGallery, filterGames, modeBanner, turnScreen, turnResult } from './mode-ui.js'
 import { avatars, packs, price, packIds, reward, finish, openPack } from './collection.js'
 import { icon, esc, pal, picture, logo, soundButton, avatarList } from './ui.js'
 import qrcode from './vendor/qrcode.mjs'
@@ -347,11 +349,11 @@ function chooseMode(kind,set) {
   mode='gallery'
   selection={kind,set}
   const title={solo:'Solo',host:'Host',shared:'Pass & Play'}[kind]
-  paint(bar('back-home','My Sets')+modeGallery(set?title+' · '+set.title:'Choose a mode, then pick a quiz to play.'),'Game Modes')
+  paint(bar('back-home','My Sets')+modeGallery(set?title+' · '+set.title:'Choose a mode, then pick a quiz to play.',kind),'Game Modes')
   window.scrollTo(0,0)
 }
 async function launchGame(kind,set,id,btn) {
-  if(!set||!modeInfo(id)) return
+  if(!set||!canPlay(kind,id)) return
   if(kind==='solo') {dialog.close();return newSolo(set,id)}
   if(kind==='shared') return setupShared(set,id)
   if(kind!=='host'||selection.starting) return
@@ -376,11 +378,13 @@ function pickMode(id,btn) {
   if(selection.starting||!modeInfo(id))return
   if(selection.kind) return launchGame(selection.kind,selection.set,id,btn)
   selection.id=id
+  const soloOnly=modeInfo(id).soloOnly
   showDialog(`${modeBanner(id)}
     ${sets.length?`<label class="quiz-select">Quiz set<select id="play-set">${sets.map(s=>`<option value="${esc(s.id)}">${esc(s.title)}</option>`).join('')}</select></label>
+    ${soloOnly?`<button class="btn purple wide" data-do="launch" data-id="solo">${icon('play',16)} Play Solo</button>`:`
     <div class="actions"><button class="btn purple" data-do="launch" data-id="host">${icon('host')} Host</button>
       <button class="btn lilac" data-do="launch" data-id="solo">${icon('play',16)} Solo</button></div>
-    <button class="btn wide" data-do="launch" data-id="shared">${icon('people')} Pass & Play</button>`:
+    <button class="btn wide" data-do="launch" data-id="shared">${icon('people')} Pass & Play</button>`}`:
     '<button class="btn purple wide" data-do="create">Create your first set</button>'}`,'How to play')
 }
 
@@ -426,7 +430,7 @@ function pass() {
 function sharedAction(action,choice) {
   const {room,seats,seat}=shared
   const current=seats[seat]
-  state=room.handle(action,{...current,choice,move:choice,step:state.me?.turn?.digs?.length??0,index:state.index,phase:state.phase})
+  state=room.handle(action,{...current,choice,move:choice,step:stepOf(state.me?.turn),index:state.index,phase:state.phase})
   if(state.phase==='question') {
     shared.seat=action==='next'?0:seat+1
     return pass()
@@ -495,7 +499,7 @@ function bonusMove(move){
     if(state.me.result) bonusSound()
     return game()
   }
-  return live('bonus',{move,step:state.me.turn.digs?.length??0})
+  return live('bonus',{move,step:stepOf(state.me.turn)})
 }
 function feedback() {
   if(!state.me) beep([440])
@@ -557,8 +561,9 @@ function game() {
     </div>
     <div class="track"><div style="width:${progress}%"></div>${pal(me?.avatar??0)}</div>`
   if(revealed&&me?.turn) {
+    const scroll=stepOf(me.turn)>0?window.scrollY:0
     paint(header+turnScreen(state)+'</div>',theme.name)
-    window.scrollTo(0,0)
+    window.scrollTo(0,scroll)
     return
   }
   if(shared?.showPrize) {
@@ -885,6 +890,7 @@ document.addEventListener('click',async event=>{
     case 'join': profileForm(true);break
     case 'modes': chooseMode();break
     case 'host': case 'solo': case 'shared': chooseMode(action,set);break
+    case 'filter-games': filterGames(app,id);break
     case 'pick-mode': await pickMode(id,btn);break
     case 'launch': await launchGame(id,findSet($('#play-set').value),selection.id,btn);break
     case 'copy-link': copyLink(btn.dataset.link); break
@@ -897,6 +903,12 @@ document.addEventListener('click',async event=>{
       $('.signal-guess button').focus({preventScroll:true})
       break
     case 'bonus': bonusMove(Number(id));break
+    case 'stack-ice': {
+      const block=$('.moving-ice').getBoundingClientRect()
+      const track=$('.ice-stack').getBoundingClientRect()
+      bonusMove(Math.max(15,Math.min(85,Math.round((block.left+block.width/2-track.left)*100/track.width))))
+      break
+    }
     case 'reel': {
       const marker=$('#bobber').getBoundingClientRect()
       const cast=$('.cast').getBoundingClientRect()

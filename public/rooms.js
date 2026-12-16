@@ -1,5 +1,7 @@
 import { avatars, times, validate, shuffle } from './rules.js'
-import { modeInfo, startPlayer, clearAnswer, revealAnswer, publicPlayer, playTurn } from './modes.js'
+import { canPlay } from './library.js'
+import { stepOf } from './arcade.js'
+import { startPlayer, clearAnswer, revealAnswer, publicPlayer, playTurn } from './modes.js'
 
 const token = () => Array.from(crypto.getRandomValues(new Uint8Array(24)), n=>n.toString(16).padStart(2,'0')).join('')
 const randomInt = (min,max) => min+Math.floor(crypto.getRandomValues(new Uint32Array(1))[0]/2**32*(max-min))
@@ -71,7 +73,7 @@ export class Rooms {
       do { code = String(randomInt(100000, 1000000)) } while (this.sessions.has(code))
       const key = token()
       const gameMode=data.gameMode??'classic'
-      check(modeInfo(gameMode),'Choose a game mode.')
+      check(canPlay('host',gameMode),'Choose a game mode.')
       const room = {
         code, gameMode, host: key, title: data.set.title, questions: data.set.questions, players: new Map(),
         phase: 'lobby', index: -1, lastHost: now, activity: now, time: 20, lastId: 0, round: 1
@@ -127,7 +129,7 @@ export class Rooms {
         break
       case 'bonus':
         check(room.phase==='reveal' && player?.turn, 'This turn is over.',409)
-        check(data.step===(player.turn.digs?.length??0),'The turn has moved on.',409)
+        check(data.step===stepOf(player.turn),'The turn has moved on.',409)
         playTurn(room.gameMode,player,data.move)
         break
       case 'reveal':

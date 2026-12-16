@@ -16,15 +16,22 @@ Open [Friendzzy](https://friendzzy.com/) to play online. For a private local net
 
 Open **Game Modes** beside My Sets, or choose **Solo**, **Host** or **Pass & Play** on a set. The host chooses the mode for the whole room. Each correct answer in a themed game unlocks a bonus turn after everyone answers. The quiz timer pauses during bonus turns. The host can end unfinished turns early. On one shared screen, pass the device to each player who earned a turn.
 
-- **Cyber Quest** asks you to remember a signal and pick it out of three lookalikes. Longer streaks increase your bonus.
-- **Pal Café** lets you finish a customer's order for tips. Check what is ready and serve the missing treat.
-- **Treasure Cove** hides different prizes in three chests. Pick one to uncover all three.
-- **Rocket Rally** lets you charge fuel, cruise or boost. Every third question brings a comet bonus.
-- **Fin Frenzy** rewards timing your catch. Choose a steady catch for a guaranteed bonus.
-- **Pal Factory** lets you invest in machines that produce points on future turns or ship a crate for an immediate bonus.
-- **Dino Dig** gives you up to three tries to find a hidden egg. Use the temperature clues to decide where to dig next.
-- **Dragon Keep** lets you build shields and protect the castle against waves of dragon fire.
-- **Classic** keeps the original question and streak scoring with no extra turns.
+All modes are unlocked year-round. **Host** and **Pass & Play** offer 24 games. **Solo** offers all 36. Use the filters at the top of the gallery to find a game.
+
+| Category | Host, Pass & Play and Solo | Extra games for Solo |
+| --- | --- | --- |
+| Space | Star Drift, Moon Miner, Rocket Rally, Warp Gates | Star Map |
+| Ocean | Fin Frenzy, Treasure Cove, Deep Dive, Reef Rescue | Tide Tactics |
+| Arcade | Snow Stack, Air Mail, Vault Run | Neon Maze, Gem Cascade |
+| Strategy | Dragon Keep, High Voltage, Pal Factory, Orchard Rush | Sky Towers, Bloom Burst |
+| Puzzles | Pal Café, Potion Pop, Dino Dig, Wild Trail, Prism Shift | Word Wing, Tile Shuffle, Mirror Lake, Cake Scales, Colour Lab |
+| Memory | Cyber Hack, Ghost Lights, Beat Drop | Dream Pairs |
+
+**Classic** is always available under **All** and skips the bonus game. **Solo only** shows just the 12 extra games.
+
+In **Cyber Hack**, remember a fictional handle and its digits, then spot the exact match among lookalikes. The game cycles through 16 names and adds more digits as you win. Your profile and leaderboard name stay the same.
+
+In **Star Drift**, pick a lane on each of three rows to dodge rocks and collect stars. In **Fin Frenzy** and **Snow Stack**, you can time the moving marker yourself or use the steady option for a guaranteed score.
 
 The player with the highest total score wins. Bonus points count toward that game's leaderboard. Coins still depend on the number of correct quiz answers.
 

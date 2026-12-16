@@ -1,5 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { allModes, availableModes } from '../public/library.js'
+import { prismMask } from '../public/arcade.js'
 import { Rooms } from '../rooms.mjs'
 import { modes, startPlayer, clearAnswer, revealAnswer, playTurn, validArcade, publicPlayer } from '../public/modes.js'
 import { modeGallery, modeBanner, turnScreen, turnResult } from '../public/mode-ui.js'
@@ -24,13 +26,34 @@ const answer=(id,p,index=0,right=true)=>{
 }
 const best=(id,t)=>({
   cyber:()=>t.options.indexOf(t.code),cafe:()=>t.options.findIndex(x=>t.order.includes(x)),
+  drift:()=>t.lanes[t.step].findIndex((n,i)=>n&&Math.abs(t.lane-i)<=1),
+  beat:()=>t.track[t.step],dive:()=>0,snow:()=>50,orchard:()=>0,volt:()=>2,
+  warp:()=>(t.from+(t.clockwise?1:-1)*t.steps+8)%8,
+  brew:()=>t.ingredients.findIndex((v,i)=>t.step?i!==t.picks[0]&&v+t.ingredients[t.picks[0]]===t.target:
+    t.ingredients.some((other,j)=>j!==i&&other+v===t.target)),
+  ghost:()=>t.lit[t.step],trail:()=>t.route.at(-1),mine:()=>t.step*3+1,
+  prism:()=>{
+    const toggles=Array.from({length:16},(_,n)=>prismMask.filter((_,i)=>n&(1<<i)))
+    const solution=toggles.find(seq=>seq.reduce((v,mask)=>v^mask,t.lights)===15)
+    return prismMask.indexOf(solution[0])
+  },
+  reef:()=>t.tiles.findIndex(n=>t.tiles.indexOf(n)===t.tiles.lastIndexOf(n)),
+  mail:()=>t.ports.indexOf(t.parcels[t.step]),vault:()=>Math.floor((t.low+t.high)/2),
   dig:()=>t.digs.length,treasure:()=>1,fish:()=>t.center,keep:()=>0,rally:()=>1,factory:()=>1
 })[id]()
 test('gallery and mode banners include every mode',()=>{
   const html=modeGallery('Solo <Quiz>')
-  assert.equal(modes.length,9)
+  assert.equal(modes.length,24)
+  assert.equal(allModes.length,36)
+  assert.equal(new Set(allModes.map(m=>m.id)).size,36)
+  for(const kind of ['host','shared','solo',undefined]){
+    const gallery=modeGallery('Quiz',kind)
+    assert.equal((gallery.match(/data-do="pick-mode"/g)||[]).length,availableModes(kind).length)
+    assert.equal(gallery.includes('undefined'),false)
+    assert.equal(gallery.includes('Solo only'),kind!=='host'&&kind!=='shared')
+  }
   assert.match(html,/Solo &lt;Quiz&gt;/)
-  for(const {id,name} of modes) {
+  for(const {id,name} of allModes) {
     assert.ok(modeBanner(id).includes(name))
     assert.ok(html.includes('aria-label="'+name+'"'))
     assert.ok(html.includes('art-'+id))
@@ -56,11 +79,13 @@ for(const {id,name} of modes) test(name+' works for both players, guards turns a
     assert.throws(()=>send(g,'bonus',{step:0,move:5000}),/available move/)
     assert.throws(()=>send(g,'bonus',{step:1,move:1}),{status:409})
     assert.equal(see(h).players.find(p=>p.id===g.me.id).turn,undefined)
-    for(let i=0;i<3&&see(g).me.turn;i++) {
+    for(let i=0;i<6&&see(g).me.turn;i++) {
       const s=see(g)
       assert.ok(validArcade(id,s.me))
       assert.match(turnScreen(s),/mini-game/)
-      send(g,'bonus',{step:i,move:best(id,s.me.turn)})
+      const move=best(id,s.me.turn)
+      send(g,'bonus',{step:i,move})
+      assert.throws(()=>send(g,'bonus',{step:i,move}),{status:409})
     }
     const p=see(g).me
     assert.ok(validArcade(id,p))

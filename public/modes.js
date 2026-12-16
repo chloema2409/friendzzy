@@ -1,18 +1,24 @@
 // The room owner (or the solo game) generates each turn and awards all points.
 import {points, shuffle, accepts} from './rules.js'
 
-export const modes=[
-  {id:'cyber',name:'Cyber Quest',description:'Memorize neon codes to connect the city.',pal:91},
-  {id:'cafe',name:'Pal Café',description:'Serve sweet orders and earn tips.',pal:0},
-  {id:'treasure',name:'Treasure Cove',description:'Pick a chest and hunt for rare gems.',pal:5},
-  {id:'rally',name:'Rocket Rally',description:'Charge your rocket and time your boost.',pal:3},
-  {id:'fish',name:'Fin Frenzy',description:'Reel in a prize catch at just the right time.',pal:30},
-  {id:'factory',name:'Pal Factory',description:'Build machines or collect their profits.',pal:1},
-  {id:'dig',name:'Dino Dig',description:'Follow the clues to uncover a dino egg.',pal:78},
-  {id:'keep',name:'Dragon Keep',description:'Build shields to protect your castle.',pal:24},
-  {id:'classic',name:'Classic',description:'Play a straight quiz and build a streak.',pal:2}
-]
-export const modeInfo=id=>modes.find(m=>m.id===id)
+import { makeTurn, playArcade, validBoard } from './arcade.js'
+import { modeInfo } from './library.js'
+export { modeInfo, modes } from './library.js'
+
+const handles=['AuraFarm','LockedIn','SixSeven','ClutchMode','NoCap','Lowkey','MainChar','WChat','InfiniteAura','InMyEra','OnLoop','SideQuest','PeakForm','ZeroPing','LevelMax','VibeCheck']
+function signal(p,index) {
+  const tag=handles[(index+(p.id||1)-1)%handles.length]
+  const other=shuffle(handles.filter(h=>h!==tag))[0]
+  const digits=Array.from({length:Math.min(5,2+Math.floor(p.arcade.wins/2))},()=>random(10))
+  const code=tag+'_'+digits.join('')
+  const position=random(digits.length)
+  const decoy=other+'_'+digits.join('')
+  digits[position]=(digits[position]+1+random(9))%10
+  return {code,options:shuffle([code,decoy,tag+'_'+digits.join('')])}
+}
+const isSignal=value=>typeof value==='string'&&(/^[1-6]{3,6}$/.test(value)||
+  (handles.includes(value.split('_')[0])&&/^[A-Za-z]+_[0-9]{2,5}$/.test(value)))
+
 export const desserts=[36,37,38,39,40,41]
 const random=n=>Math.floor(crypto.getRandomValues(new Uint32Array(1))[0]*n/4294967296)
 const check=ok=>{if(!ok) throw Object.assign(new Error('Choose an available move.'),{status:400})}
@@ -35,16 +41,7 @@ export function publicPlayer(p) {
 
 function challenge(id,p,index) {
   switch(id) {
-    case 'cyber': {
-      const code=Array.from({length:Math.min(6,3+Math.floor(p.arcade.wins/2))},()=>random(6)+1)
-      const options=[code.join('')]
-      for(const position of shuffle(code.map((_,i)=>i)).slice(0,2)) {
-        const different=[...code]
-        different[position]=(code[position]+random(5))%6+1
-        options.push(different.join(''))
-      }
-      return {code:options[0],options:shuffle(options)}
-    }
+    case 'cyber':return signal(p,index)
     case 'cafe': {
       const food=shuffle(desserts)
       const order=shuffle(food.slice(0,2))
@@ -59,7 +56,8 @@ function challenge(id,p,index) {
     case 'fish': return {center:25+random(51)}
     case 'keep': return {flames:1+(index%3)}
     case 'rally': return {comet:index%3===2}
-    default: return {}
+    case 'factory':return {}
+    default:return makeTurn(id,p,index)
   }
 }
 export function revealAnswer(id,p,question,index) {
@@ -79,7 +77,7 @@ export const factoryIncome=machines=>20*machines
 export const shieldChoices=[{name:'Fortify',gain:2,prize:55},{name:'Patrol',gain:1,prize:85},{name:'Collect',gain:0,prize:130}]
 export const signalPrize=chain=>80+Math.min(chain,4)*15
 export const tipPrize=chain=>75+Math.min(chain,5)*10
-// Only the host knows chest contents and the location of an unhatched egg.
+// Hidden prizes and answers stay on the host.
 // Players submit a selection, never a score.
 export function playTurn(id,p,move) {
   const t=p.turn, a=p.arcade
@@ -159,7 +157,7 @@ export function playTurn(id,p,move) {
       win(held?choice.prize:0,held?'Castle safe! '+a.meter+' shields left.':'The dragon got through. Build more shields next turn.')
       break
     }
-    default: check(false)
+    default:playArcade(id,p,move,win)
   }
 }
 
@@ -168,7 +166,7 @@ export function validArcade(id,p) {
   if(id==null || id==='classic') return !p.turn&&!p.result
   const int=(v,max=100000)=>Number.isInteger(v)&&v>=0&&v<=max
   const a=p.arcade,t=p.turn,r=p.result
-  if(!modeInfo(id)||!a||!int(a.meter,100)||!int(a.bonus)||!int(a.wins,100)) return false
+  if(!modeInfo(id)||modeInfo(id).soloOnly||!a||!int(a.meter,100)||!int(a.bonus)||!int(a.wins,100)) return false
   if(r && (!int(r.bonus)||typeof r.message!=='string'||r.message.length>150||
     (r.chests&&(!Array.isArray(r.chests)||r.chests.length!==3||!r.chests.every(v=>int(v,200))))||
     (r.food!=null&&!desserts.includes(r.food))||(r.fish!=null&&!int(r.fish,35)))) return false
@@ -176,12 +174,13 @@ export function validArcade(id,p) {
   if(typeof t!=='object'||r) return false
   const trio=test=>Array.isArray(t.options)&&t.options.length===3&&t.options.every(test)
   switch(id){
-    case 'cyber':return typeof t.code==='string'&&/^[1-6]{3,6}$/.test(t.code)&&trio(x=>typeof x==='string'&&/^[1-6]{3,6}$/.test(x))
+    case 'cyber':return isSignal(t.code)&&trio(isSignal)
     case 'cafe':return int(t.customer,11)&&Array.isArray(t.order)&&t.order.length===2&&t.order.every(n=>desserts.includes(n))&&desserts.includes(t.ready)&&trio(n=>desserts.includes(n))
     case 'fish':return int(t.center,75)
     case 'keep':return int(t.flames,3)
     case 'rally':return typeof t.comet==='boolean'
     case 'dig':return Array.isArray(t.digs)&&t.digs.length<=2&&t.digs.every(d=>int(d?.cell,8)&&[1,2,3].includes(d.heat))
-    default:return true
+    case 'treasure':case 'factory':return true
+    default:return validBoard(id,t)
   }
 }

@@ -1,16 +1,30 @@
-import { modes, modeInfo, signalPrize, tipPrize, rallyPoints, factoryIncome, shieldChoices } from './modes.js'
+import { availableModes } from './library.js'
+import { arcadePuzzle } from './arcade-ui.js'
+import { modeInfo, signalPrize, tipPrize, rallyPoints, factoryIncome, shieldChoices } from './modes.js'
 import { scene, prop } from './mode-art.js'
 import { icon, esc, pal } from './ui.js'
 import { avatars } from './collection.js'
 
-export function modeGallery(context) {
+export function modeGallery(context,kind) {
+  const games=availableModes(kind)
+  const filters=['All','Space','Ocean','Arcade','Strategy','Puzzles','Memory',...(games.some(m=>m.soloOnly)?['Solo only']:[])]
   return `<section class="wrap mode-page">
     <div class="mode-heading"><h2>Choose a game mode</h2><p>${esc(context)}</p></div>
-    <div class="mode-grid">${modes.map(m=>`<button class="panel mode-card" data-do="pick-mode" data-id="${m.id}" aria-label="${m.name}">
+    <div class="game-filters" role="group" aria-label="Filter games">${filters.map((label,i)=>`<button data-do="filter-games" data-id="${label}" aria-pressed="${!i}">${label}${!i?' <b>'+games.length+'</b>':''}</button>`).join('')}</div>
+    <div class="mode-grid">${games.map(m=>`<button class="panel mode-card" data-do="pick-mode" data-id="${m.id}" aria-label="${m.name}" ${m.soloOnly?'aria-description="Solo only"':''}>
       ${scene(m.id)}
+      ${m.soloOnly?'<span class="exclusive">Solo only</span>':''}
       <span class="mode-caption"><strong>${m.name}</strong><small>${m.description}</small></span>
     </button>`).join('')}</div>
   </section>`
+}
+export function filterGames(app,category) {
+  for(const button of app.querySelectorAll('[data-do=filter-games]'))
+    button.setAttribute('aria-pressed',String(button.dataset.id===category))
+  for(const card of app.querySelectorAll('.mode-card')) {
+    const m=modeInfo(card.dataset.id)
+    card.hidden=category==='Solo only'?!m.soloOnly:category!=='All'&&m.category!==category
+  }
 }
 export function modeBanner(id) {
   const m=modeInfo(id||'classic')
@@ -20,16 +34,16 @@ const smallPal=id=>`<span class="food">${pal(id)}<b>${avatars[id]}</b></span>`
 const button=(move,name,detail='',disabled=false)=>`<button data-do="bonus" data-id="${move}" class="mini-choice" ${disabled?'disabled':''}>${name}${detail?'<small>'+detail+'</small>':''}</button>`
 const row=content=>`<div class="mini-options">${content}</div>`
 const heading=(title,desc)=>`<h2>${title}</h2><p>${desc}</p>`
-const digits=code=>`<span class="digits">${[...code].map(d=>`<b class="key${d}">${d}</b>`).join('')}</span>`
+const handle=code=>`<span class="signal-code"><b>@${esc(code.split('_')[0])}</b>${code.includes('_')?'_'+esc(code.split('_')[1]):''}</span>`
 const meter=(full,total)=>`<div class="cells">${Array.from({length:total},(_,i)=>`<i class="${i<full?'charged':''}"></i>`).join('')}</div>`
 function puzzle(id,p) {
   const t=p.turn, n=p.arcade.meter
   switch(id) {
     case 'cyber':
-      return `<div class="signal-show">${heading('Remember this signal','Match it from memory to earn '+signalPrize(n)+' bonus points.')}
-        ${digits(t.code)}<button data-do="hide-signal" class="btn purple">Hide code & play ${icon('right',18)}</button></div>
-        <div class="signal-guess" hidden>${heading('Which signal did you see?','Connect the right code to keep your streak.')}
-        ${row(t.options.map((code,i)=>button(i,digits(code))).join(''))}</div>`
+      return `<div class="signal-show">${heading('Lock in the handle','Remember the name and digits for '+signalPrize(n)+' bonus points.')}
+        ${handle(t.code)}<button data-do="hide-signal" class="btn purple">Hide & play ${icon('right',18)}</button></div>
+        <div class="signal-guess" hidden>${heading('Which handle did you see?','Match both the name and the digits.')}
+        ${row(t.options.map((code,i)=>button(i,handle(code))).join(''))}</div>`
     case 'cafe':
       return heading('Finish the order','One treat is ready. Pick the missing one for a '+tipPrize(n)+' point tip.')+
         `<div class="cafe-order">${pal(t.customer)}<div class="order-bubble">${t.order.map(smallPal).join('<b>+</b>')}</div>
@@ -63,6 +77,7 @@ function puzzle(id,p) {
       return heading('Defend the castle','Each flame uses one shield. Block all the flames for points. You can store four shields.')+
         `<div class="machine">${pal(24)}<div>Shields · ${n}/4${meter(n,4)}</div><div class="flames">${t.flames} ${t.flames===1?'flame':'flames'}</div></div>`+
         row(shieldChoices.map((c,i)=>button(i,c.name,'+'+c.gain+' shield'+(c.gain===1?'':'s')+' · '+c.prize+' pts')).join(''))
+    default:return arcadePuzzle(id,p)
   }
 }
 export function turnScreen(s) {
