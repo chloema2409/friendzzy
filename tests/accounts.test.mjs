@@ -9,6 +9,7 @@ import { starterSets } from '../public/sets.js'
 import { freshWallet } from '../public/collection.js'
 import { cover } from '../public/art.js'
 import { covers } from '../public/rules.js'
+import { coverForSet, coverPicker } from '../public/photos.js'
 
 const credentials={username:'TestPal',password:'test-only value'}
 function setup(t) {
@@ -83,4 +84,33 @@ test('all six quiz covers have distinct scalable illustrations',()=>{
   for(const picture of pictures) {
     assert.match(decodeURIComponent(picture),/image\/svg\+xml,<svg .*viewBox=/)
   }
+})
+
+test('private cover photos round-trip, bad replacements leave the last save intact, and presets remove them',async t=>{
+  const request=setup(t)
+  const player=await request('create',credentials)
+  const cookie=token(player)
+  const data=player.body
+  const first=data.progress.sets[0]
+  // Uniform grey 304 x 136 JPEG at the smallest supported cover size.
+  const photo='data:image/jpeg;base64,/9j/2wBDAAEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQH/wAALCACIATABAREA/8QAJgABAAAAAAAAAAAAAAAAAAAAABABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQAAPwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA//2Q=='
+  first.photo=photo
+  const saved=await request('save',data,cookie)
+  assert.equal(saved.status,200)
+  const loaded=(await request('load',{},cookie)).body
+  const set=loaded.progress.sets[0]
+  assert.deepEqual(set,first)
+  assert.ok(coverForSet(set).includes(photo))
+  assert.match(coverPicker(set),/value="photo"[^>]+checked/)
+  const wrongSize=Buffer.from(photo.split(',')[1],'base64')
+  wrongSize.writeUInt16BE(6000,78)
+  for(const invalid of ['https://example.com/image.jpg','data:image/jpeg;base64,'+wrongSize.toString('base64'),photo.slice(0,-4)]){
+    set.photo=invalid
+    assert.equal((await request('save',loaded,cookie)).status,400)
+  }
+  assert.equal((await request('load',{},cookie)).body.progress.sets[0].photo,photo)
+  delete set.photo
+  set.cover=4
+  assert.equal((await request('save',loaded,cookie)).status,200)
+  assert.deepEqual((await request('load',{},cookie)).body.progress.sets[0],set)
 })

@@ -1,12 +1,14 @@
 import { enter, saver } from './accounts.js'
-import { covers, times, validate, shuffle, accepts, correctIds } from './rules.js'
+import { coverForSet, coverPicker, setupCovers } from './photos.js'
+import { setSizeError } from './photo-rules.js'
+import { times, validate, shuffle, accepts, correctIds } from './rules.js'
 import { modeInfo, startPlayer, clearAnswer, revealAnswer, playTurn } from './modes.js'
 import { canPlay } from './library.js'
 import { stepOf } from './arcade.js'
 import { lockVault } from './cyber.js'
 import { modeGallery, filterGames, modeBanner, vaultScreen, turnScreen, turnResult } from './mode-ui.js'
 import { avatars, packs, price, packIds, reward, finish, openPack } from './collection.js'
-import { icon, esc, pal, picture, logo, soundButton, avatarList } from './ui.js'
+import { icon, esc, pal, logo, soundButton, avatarList } from './ui.js'
 import qrcode from './vendor/qrcode.mjs'
 import { createSharedGame, setupPlayers } from './pass-play.js'
 const hosted=location.protocol==='https:'
@@ -47,7 +49,7 @@ function beep(notes=[540], duration=.08) {
   })
 }
 
-let mode='home', query='', editing, solo, session, state
+let mode='home', query='', editing, releaseCovers, solo, session, state
 const sortNames = ['Last edited','Name A–Z','Most questions']
 const findSet = id => sets.find(s=>s.id===id)
 const uniqueId = () => Array.from(crypto.getRandomValues(new Uint32Array(3)), v=>v.toString(36)).join('')
@@ -148,6 +150,8 @@ function buy(i,cost) {
 }
 
 function home() {
+  releaseCovers?.()
+  releaseCovers=null
   mode='home'
   editing=solo=shared=state=session=null
   sessionStorage.removeItem('room')
@@ -191,7 +195,7 @@ function renderCards() {
   let shown=sets.filter(s=>s.title.toLowerCase().includes(query.toLowerCase().trim()))
   shown.sort([(a,b)=>b.updated-a.updated,(a,b)=>a.title.localeCompare(b.title),(a,b)=>b.questions.length-a.questions.length][order])
   grid.innerHTML=shown.map(s=>`<article class="set panel" data-set="${s.id}">
-    <button class="art-button" data-do="edit" aria-label="Edit ${esc(s.title)}">${picture(s.cover)}</button>
+    <button class="art-button" data-do="edit" aria-label="Edit ${esc(s.title)}">${coverForSet(s)}</button>
     <div class="set-body">
       <div class="set-heading">
         <h3><button title="${esc(s.title)}" data-do="edit">${esc(s.title)}</button></h3>
@@ -264,9 +268,7 @@ function editor(set) {
     <div class="section-title"><h2>${title}</h2><span>${icon('lock',16)} Private</span></div>
     <section class="panel details">
       <label>Set title<input id="set-title" placeholder="Give your set a name" value="${esc(editing.title)}" maxlength="64" autocomplete="off"></label>
-      <fieldset><legend>Cover</legend><div class="covers">
-      ${covers.map((name,i)=>`<label title="${name}"><input class="visually-hidden" type="radio" aria-label="${name}" name="cover" value="${i}" ${editing.cover===i?'checked':''}>${picture(i)}</label>`).join('')}
-      </div></fieldset>
+      ${coverPicker(editing)}
     </section>
     <div id="questions"></div>
     <div class="row">
@@ -274,6 +276,7 @@ function editor(set) {
       <button class="btn purple" data-do="save">${icon('check')} Save Set</button>
     </div>
   </div>`,title)
+  releaseCovers=setupCovers(editing,showDialog)
   updateQuestions()
   window.scrollTo(0,0)
   if(!set) $('#set-title').focus({preventScroll:true})
@@ -283,7 +286,6 @@ function updateQuestions() {
 }
 function collect() {
   editing.title=$('#set-title').value
-  editing.cover=Number($('[name=cover]:checked').value)
   editing.questions=Array.from(document.querySelectorAll('.question-editor'),el=>({
     text:el.querySelector('textarea').value,
     answers:Array.from(el.querySelectorAll('[type=text]'),el=>el.value),
@@ -315,9 +317,11 @@ function changeQuestion(action,i) {
   if(action==='add') el.querySelector('textarea').focus({preventScroll:true})
 }
 function saveSet() {
+  if($('#cover-picker').hasAttribute('aria-busy'))return notice('Wait for the photo preview before saving.')
   collect()
   const set = {
     id: editing.id || uniqueId(), title:editing.title.trim(), cover:editing.cover, updated: Date.now(), edited:true,
+    ...($('[name=cover]:checked')?.value==='photo'?{photo:editing.photo}:{}),
     questions: editing.questions.map(q=>{
       const answers=q.answers.map(s=>s.trim())
       const ids=q.correct.map(i=>answers[i]?answers.slice(0,i).filter(Boolean).length:-1)
@@ -335,12 +339,17 @@ function saveSet() {
     notice(error)
     return
   }
-  sets= [set,...sets.filter(s=>s.id!==set.id)]
+  const next=[set,...sets.filter(s=>s.id!==set.id)]
+  const problem=setSizeError(next)
+  if(problem)return notice(problem)
+  sets=next
   save().then(ok=>{ if(ok) notice('Set saved!') })
   home()
   beep([500,750])
 }
-document.addEventListener('input',()=>{ if(editing) editing.dirty=true })
+document.addEventListener('input',e=>{
+  if(editing&&!e.target.closest('.photo-tools,#crop-photo'))editing.dirty=true
+})
 window.addEventListener('beforeunload',e=>{
   if(editing?.dirty){ e.preventDefault(); e.returnValue=true }
 })
@@ -365,7 +374,7 @@ async function launchGame(kind,set,id,btn) {
   const original=label.innerHTML
   label.textContent='Opening room…'
   try {
-    const room=await post('host',{set,...user,gameMode:id})
+    const room=await post('host',{set:{title:set.title,questions:set.questions},...user,gameMode:id})
     if(mode!=='gallery'||selection!==current||(!current.kind&&!dialog.open)) {
       await post('leave',{key:room.key,code:room.code})
       return
@@ -875,12 +884,16 @@ document.addEventListener('click',async event=>{
       renderCards()
       break
     case 'clear': query=$('#query').value='';renderCards();break
-    case 'duplicate':
-      sets.unshift({...structuredClone(set),id:uniqueId(),title:(set.title.slice(0,57)+' (copy)'),updated:Date.now()})
+    case 'duplicate': {
+      const copy={...structuredClone(set),id:uniqueId(),title:(set.title.slice(0,57)+' (copy)'),updated:Date.now()}
+      const problem=setSizeError([copy,...sets])
+      if(problem)return notice(problem)
+      sets.unshift(copy)
       save()
       home()
       notice('Set duplicated.')
       break
+    }
     case 'delete':
       confirmAction('Delete Set?', '“'+set.title+'” and its questions will be deleted from your account.', 'Delete', ()=>{
         sets=sets.filter(s=>s!==set)

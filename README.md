@@ -6,6 +6,7 @@ Open [Friendzzy](https://friendzzy.com/) to play online. For a private local net
 
 - Choose **Create Account** or **Log In**. Pick a made-up username and a unique password. Keep both safe. There is no email or password recovery. If this browser has earlier QuizPals progress, you can bring it into a new account at sign-up. Only select this option if that progress belongs to you.
 - **Create Set** saves up to 100 questions per set in your account. Add two to four answers and tick every answer that earns credit. Each player picks one. Click the title or picture to edit a set. The three sample sets are editable examples.
+- In **Cover**, pick a built-in picture, drag in a photo or choose **Upload Photo** (up to 20 MB). To find a picture online, type a search and click **Search** to open Google Images in a new tab. Choose **Copy Image**, return to your set and press ⌘V or Ctrl+V, or tap **Paste Image**. Drag and zoom or pick **Fit whole photo**, then **Use Photo** and **Save Set**. Only a resized copy is saved to your account. Covers stay out of hosted rooms.
 - **Solo** shuffles the questions. Check your answers at the end.
 - **Host** opens a room. Leave **Play as** on to join in. Pick a time limit or **No timer**. Keep the host tab open until the game ends.
 - Friends can open the same site on a computer or tablet, select **Join Game** and enter the six digits. An invite link or QR code fills in the code. Each player needs a different nickname.
