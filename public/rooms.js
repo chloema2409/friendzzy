@@ -1,4 +1,5 @@
-import { avatars, points, times, validate, shuffle, accepts } from './rules.js'
+import { avatars, times, validate, shuffle } from './rules.js'
+import { modeInfo, startPlayer, clearAnswer, revealAnswer, publicPlayer, playTurn } from './modes.js'
 
 const token = () => Array.from(crypto.getRandomValues(new Uint8Array(24)), n=>n.toString(16).padStart(2,'0')).join('')
 const randomInt = (min,max) => min+Math.floor(crypto.getRandomValues(new Uint32Array(1))[0]/2**32*(max-min))
@@ -10,29 +11,20 @@ function addPlayer(room, key, { name, avatar }) {
   check(typeof name === 'string' && name.trim() && name.length <= 16 && Number.isInteger(avatar) && avatars[avatar], 'Choose a name and a pal.')
   check(![...room.players.values()].some(p => p.name.toLowerCase() === name.trim().toLowerCase()), 'That name is taken. Try another one.')
   check(room.players.size < 40, 'This room is full.')
-  room.players.set(key, { id: ++room.lastId, name: name.trim(), avatar, score: 0, streak: 0, hits: 0, answer: null, earned: 0 })
+  room.players.set(key, { id: ++room.lastId, name: name.trim(), avatar, ...startPlayer(room.gameMode) })
 }
 
 function startQuestion(room, now) {
   room.phase = 'question'
   room.index++
   room.deadline = room.time ? now + room.time * 1000 : null
-  for (const p of room.players.values()) {
-    p.answer = null
-    p.earned = 0
-  }
+  for (const p of room.players.values()) clearAnswer(p)
 }
 
 function reveal(room) {
   const question = room.questions[room.index]
   room.phase = 'reveal'
-  for (const p of room.players.values()) {
-    if (accepts(question,p.answer)) {
-      p.hits++
-      p.earned = points(++p.streak)
-      p.score += p.earned
-    } else p.streak = 0
-  }
+  for (const p of room.players.values()) revealAnswer(room.gameMode,p,question,room.index)
 }
 
 function advanceIfReady(room, now) {
@@ -46,9 +38,10 @@ function snapshot(room, key, now) {
   const host = key === room.host
   const state = {
     host, code: room.code, title: room.title, phase: room.phase, index: room.index,
-    time: room.time, total: room.questions.length, me: me ? {...me} : null, round: room.round,
-    players: [...room.players.values()].map(({ id, name, avatar, score, answer, hits }) =>
-      ({ id, name, avatar, score, hits, answered: answer !== null })).sort((a, b) => b.score - a.score)
+    gameMode:room.gameMode||'classic',
+    time: room.time, total: room.questions.length, me: me ? publicPlayer(me) : null, round: room.round,
+    players: [...room.players.values()].map(({ id, name, avatar, score, answer, hits, turn, arcade }) =>
+      ({ id, name, avatar, score, hits, answered: answer !== null, playing:!!turn, bonus:arcade?.bonus||0 })).sort((a, b) => b.score - a.score)
   }
   if (room.phase === 'question' || room.phase === 'reveal') {
     const { text, answers, correct } = room.questions[room.index]
@@ -77,8 +70,10 @@ export class Rooms {
       let code
       do { code = String(randomInt(100000, 1000000)) } while (this.sessions.has(code))
       const key = token()
+      const gameMode=data.gameMode??'classic'
+      check(modeInfo(gameMode),'Choose a game mode.')
       const room = {
-        code, host: key, title: data.set.title, questions: data.set.questions, players: new Map(),
+        code, gameMode, host: key, title: data.set.title, questions: data.set.questions, players: new Map(),
         phase: 'lobby', index: -1, lastHost: now, activity: now, time: 20, lastId: 0, round: 1
       }
       addPlayer(room, key, data)
@@ -105,7 +100,7 @@ export class Rooms {
       else room.players.delete(key)
       return {}
     }
-    check(host || action === 'answer', 'Only the host can do that.', 403)
+    check(host || action === 'answer' || action === 'bonus', 'Only the host can do that.', 403)
     check(data.round === room.round && data.index === room.index && data.phase === room.phase, 'The game has moved on.', 409)
     switch (action) {
       case 'participate':
@@ -130,12 +125,23 @@ export class Rooms {
         player.answer = data.choice
         advanceIfReady(room, now)
         break
+      case 'bonus':
+        check(room.phase==='reveal' && player?.turn, 'This turn is over.',409)
+        check(data.step===(player.turn.digs?.length??0),'The turn has moved on.',409)
+        playTurn(room.gameMode,player,data.move)
+        break
       case 'reveal':
         check(room.phase === 'question', 'No question to reveal.')
         reveal(room)
         break
       case 'next':
         check(room.phase === 'reveal', 'Finish this question first.')
+        for (const p of room.players.values()) {
+          if(!p.turn) continue
+          check(data.skip===true,'Wait for the bonus turns to finish.')
+          delete p.turn
+          delete p.secret
+        }
         if (room.index + 1 === room.questions.length) room.phase = 'results'
         else startQuestion(room, now)
         break
@@ -144,7 +150,10 @@ export class Rooms {
         room.phase = 'lobby'
         room.round++
         room.index = -1
-        for (const p of room.players.values()) Object.assign(p, { score: 0, hits: 0, streak: 0, earned: 0, answer: null })
+        for (const p of room.players.values()) {
+          clearAnswer(p)
+          Object.assign(p,startPlayer(room.gameMode||'classic'))
+        }
         break
       default: check(false, 'Unknown action.')
     }

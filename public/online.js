@@ -3,6 +3,7 @@
 import './vendor/peerjs.min.js'
 import { Rooms } from './rooms.js'
 import { avatars } from './collection.js'
+import { validArcade } from './modes.js'
 
 let peer, link, game, code, serial=0, connecting
 const pending=new Map()
@@ -44,7 +45,7 @@ function receive(channel) {
     if(!game || !Number.isSafeInteger(msg?.n)) return
     const {n,action,data}=msg
     try {
-      if(!['join','state','answer','leave'].includes(action) || data?.code!==code || data?.key===game.sessions.get(code)?.host) throw error('Invalid player request.',403)
+      if(!['join','state','answer','bonus','leave'].includes(action) || data?.code!==code || data?.key===game.sessions.get(code)?.host) throw error('Invalid player request.',403)
       const result=game.handle(action,data)
       if(action!=='state' || result.phase==='reveal') persist()
       channel.send({n,result})
@@ -70,7 +71,7 @@ function checkState(s, expectedCode) {
     typeof s.title!=='string'|| !['lobby','question','reveal','results'].includes(s.phase) ||
     ![s.total,s.index,s.round,s.time].every(integer) || !Array.isArray(s.players) ||
     s.players.length>40 || !s.players.every(player) || !s.me || !player(s.me) ||
-    !integer(s.me.earned)|| !integer(s.me.streak) ||
+    !integer(s.me.earned)|| !integer(s.me.streak) || !validArcade(s.gameMode,s.me) ||
     (s.key && !/^[a-f0-9]{48}$/.test(s.key)) ||
     (['question','reveal'].includes(s.phase) && (!Array.isArray(s.question?.answers) || s.question.answers.length>4))) {
     throw error('Invalid game information.',403)

@@ -1,5 +1,7 @@
 import { enter, saver } from './accounts.js'
-import { covers, points, times, validate, shuffle, accepts, correctIds } from './rules.js'
+import { covers, times, validate, shuffle, accepts, correctIds } from './rules.js'
+import { modeInfo, startPlayer, clearAnswer, revealAnswer, playTurn } from './modes.js'
+import { modeGallery, modeBanner, turnScreen, turnResult } from './mode-ui.js'
 import { avatars, packs, price, packIds, reward, finish, openPack } from './collection.js'
 import { icon, esc, pal, picture, logo, soundButton, avatarList } from './ui.js'
 import qrcode from './vendor/qrcode.mjs'
@@ -166,7 +168,8 @@ function home() {
   </section>
   <section class="wrap library">
     <div class="library-head">
-      <div class="section-title"><h2>My Sets</h2><span title="Only visible to your account">${icon('lock',16)} Private</span></div>
+      <div class="section-title"><h2>My Sets</h2><span title="Only visible to your account">${icon('lock',16)} Private</span>
+        <button class="btn mode-launch" data-do="modes">${icon('game',20)} Game Modes</button></div>
       <div class="filters">
         <label class="search">${icon('search',21)}<input id="query" type="search" placeholder="Search sets..." aria-label="Search sets" autocomplete="off"></label>
         <div class="dropdown">
@@ -339,10 +342,53 @@ window.addEventListener('beforeunload',e=>{
   if(editing?.dirty){ e.preventDefault(); e.returnValue=true }
 })
 
+let selection
+function chooseMode(kind,set) {
+  mode='gallery'
+  selection={kind,set}
+  const title={solo:'Solo',host:'Host',shared:'Pass & Play'}[kind]
+  paint(bar('back-home','My Sets')+modeGallery(set?title+' · '+set.title:'Choose a mode, then pick a quiz to play.'),'Game Modes')
+  window.scrollTo(0,0)
+}
+async function launchGame(kind,set,id,btn) {
+  if(!set||!modeInfo(id)) return
+  if(kind==='solo') {dialog.close();return newSolo(set,id)}
+  if(kind==='shared') return setupShared(set,id)
+  if(kind!=='host'||selection.starting) return
+  const current=selection
+  current.starting=true
+  btn.disabled=true
+  const label=btn.querySelector('.mode-caption strong')||btn
+  const original=label.innerHTML
+  label.textContent='Opening room…'
+  try {
+    const room=await post('host',{set,...user,gameMode:id})
+    if(mode!=='gallery'||selection!==current||(!current.kind&&!dialog.open)) {
+      await post('leave',{key:room.key,code:room.code})
+      return
+    }
+    dialog.close()
+    setRoom(room)
+  } catch(err) {notice(messageFor(err))}
+  finally {current.starting=false;btn.disabled=false;label.innerHTML=original}
+}
+function pickMode(id,btn) {
+  if(selection.starting||!modeInfo(id))return
+  if(selection.kind) return launchGame(selection.kind,selection.set,id,btn)
+  selection.id=id
+  showDialog(`${modeBanner(id)}
+    ${sets.length?`<label class="quiz-select">Quiz set<select id="play-set">${sets.map(s=>`<option value="${esc(s.id)}">${esc(s.title)}</option>`).join('')}</select></label>
+    <div class="actions"><button class="btn purple" data-do="launch" data-id="host">${icon('host')} Host</button>
+      <button class="btn lilac" data-do="launch" data-id="solo">${icon('play',16)} Solo</button></div>
+    <button class="btn wide" data-do="launch" data-id="shared">${icon('people')} Pass & Play</button>`:
+    '<button class="btn purple wide" data-do="create">Create your first set</button>'}`,'How to play')
+}
+
 // Pass & Play keeps all players on one screen and hides the answer until everyone has played.
 let shared
-function setupShared(set) {
+function setupShared(set,id) {
   showDialog(`<form id="shared">
+    ${modeBanner(id)}
     <p>Pass one device around. Each player picks an answer in turn.</p>
     <div id="seats"></div>
     <button type="button" class="extra-seat" data-do="seat">${icon('plus',17)} Add Player</button>
@@ -350,6 +396,7 @@ function setupShared(set) {
     <button class="btn wide purple">Start Game</button></form>`,'Pass & Play')
   const form=$('#shared')
   form.dataset.set=set.id
+  form.dataset.mode=id
   addSeat(user.name)
   addSeat(user.name==='Player 2'?'Friend':'Player 2')
 }
@@ -360,12 +407,12 @@ function addSeat(name) {
     <input name="player" maxlength="16" aria-label="Player ${n+1}" required value="${esc(name||'Player '+(n+1))}"></label>`)
   if(n===7) $('.extra-seat').hidden=true
 }
-function startShared(set,names) {
+function startShared(set,names,gameMode) {
   const room=new Rooms()
-  const owner=room.handle('host',{set,name:names[0],avatar:user.avatar})
+  const owner=room.handle('host',{set,name:names[0],avatar:user.avatar,gameMode})
   const seats=[owner,...names.slice(1).map((name,i)=>room.handle('join',{code:owner.code,name,
     avatar:wallet.owned[(wallet.owned.indexOf(user.avatar)+i+1)%wallet.owned.length]}))]
-  shared={room,set,names,seats,id:uniqueId(),seat:0}
+  shared={room,set,names,seats,id:uniqueId(),seat:0,gameMode}
   dialog.close()
   mode='shared'
   state=room.handle('start',{...owner,time:0})
@@ -376,30 +423,46 @@ function pass() {
   state=shared.room.handle('state',current)
   paint(bar('exit','My Sets')+`<div class="wrap results-page game"><section class="panel results pass">
     <p>Question ${state.index+1} of ${state.total}</p>${pal(state.me.avatar)}
-    <h2>Pass to ${esc(state.me.name)}</h2><p>Let this player answer privately.</p>
+    <h2>Pass to ${esc(state.me.name)}</h2><p>${state.me.turn?modeInfo(state.gameMode).name+' · Bonus turn':'Let this player answer privately.'}</p>
     <button class="btn purple" data-do="ready">I’m Ready ${icon('right')}</button></section></div>`,'Pass & Play')
   window.scrollTo(0,0)
 }
 function sharedAction(action,choice) {
   const {room,seats,seat}=shared
   const current=seats[seat]
-  state=room.handle(action,{...current,choice,index:state.index,phase:state.phase})
+  state=room.handle(action,{...current,choice,move:choice,step:state.me?.turn?.digs?.length??0,index:state.index,phase:state.phase})
   if(state.phase==='question') {
     shared.seat=action==='next'?0:seat+1
     return pass()
   }
+  if(action==='bonus') {
+    shared.showPrize=!!state.me.result
+    if(state.me.result) bonusSound()
+    return game()
+  }
+  if(state.phase==='reveal' && nextSeat()) return
+  sharedSummary()
+}
+function nextSeat() {
+  const index=shared.seats.findIndex(s=>state.players.some(p=>p.id===s.me.id&&p.playing))
+  if(index<0) return false
+  shared.seat=index
+  pass()
+  return true
+}
+function sharedSummary() {
   shared.seat=0
-  state=room.handle('state',seats[0])
+  state=shared.room.handle('state',shared.seats[0])
   beep([524,660,784])
   game()
 }
 
 // The local solo game and live rooms share the same question and results screens.
-function newSolo(set) {
+function newSolo(set,gameMode) {
   mode='solo'
   solo={set, questions:shuffle(set.questions), history:[], id:uniqueId()}
-  state={title:set.title, players:[], phase:'question', index:-1, total:set.questions.length, time:0,
-    me:{...user, score:0, hits:0, streak:0, answer:null, earned:0}}
+  state={title:set.title, gameMode, players:[], phase:'question', index:-1, total:set.questions.length, time:0,
+    me:{...user,...startPlayer(gameMode)}}
   nextSolo()
 }
 function nextSolo() {
@@ -410,8 +473,7 @@ function nextSolo() {
     state.phase='question'
     state.index++
     state.question=solo.questions[state.index]
-    state.me.answer=null
-    state.me.earned=0
+    clearAnswer(state.me)
   }
   game()
 }
@@ -421,13 +483,23 @@ function answerSolo(choice) {
   const me=state.me
   me.answer=choice
   solo.history.push(choice)
-  if (accepts(state.question,choice)) {
-    me.hits++
-    me.earned=points(++me.streak)
-    me.score+=me.earned
-  } else me.streak=0
+  revealAnswer(state.gameMode,me,state.question,state.index)
   feedback()
   game()
+}
+function bonusSound(){
+  if(state.me?.result?.bonus) beep([590,785,989,1175],.09)
+  else beep([420,335],.11)
+}
+function bonusMove(move){
+  if(!state?.me?.turn||state.phase!=='reveal')return
+  if(shared) return sharedAction('bonus',move)
+  if(solo){
+    playTurn(state.gameMode,state.me,move)
+    if(state.me.result) bonusSound()
+    return game()
+  }
+  return live('bonus',{move,step:state.me.turn.digs?.length??0})
 }
 function feedback() {
   if(!state.me) beep([440])
@@ -440,7 +512,7 @@ function playerTag(p,extra='') {
 function ranking() {
   return `<ol class="ranking">${state.players.map((p,i,list)=>`
     <li class="${state.me?.id===p.id?'self':''}"><span class="place">${list.findIndex(x=>x.score===p.score)+1}</span>
-     ${playerTag(p)}<b>${p.score} pts</b></li>`).join('')}</ol>`
+     ${playerTag(p)}<b>${p.playing?'Playing…':p.score+' pts'}</b></li>`).join('')}</ol>`
 }
 function results() {
   const {me,players,total,host}=state
@@ -450,6 +522,7 @@ function results() {
   return `<section class="panel results">
     <div class="trophy">${icon('trophy',54)}</div>
     <h2>${headline}</h2>
+    ${me?.arcade?`<div class="mode-total">${modeInfo(state.gameMode).name} · +${me.arcade.bonus} bonus pts</div>`:''}
     ${me?`<p>${shared?esc(me.name):'You'} got <strong>${me.hits} of ${total}</strong> right and earned <strong>${me.score} points</strong>.</p>`:''}
     ${me?earnings(me):''}
     ${!solo?ranking():''}
@@ -465,13 +538,15 @@ function results() {
 }
 function game() {
   const {me,question:q,index,total,phase,players,host,time}=state
-  const top = bar('exit',solo?'My Sets':host?'End Game':'Leave')
+  const top = bar('exit',solo||shared?'My Sets':host?'End Game':'Leave')
   if(phase==='results') {
     paint(top+`<div class="wrap game results-page">${results()}</div>`,'Results')
     window.scrollTo(0,0)
     return
   }
   const revealed=phase==='reveal'
+  const theme=modeInfo(state.gameMode||'classic')
+  const pending=players.filter(p=>p.playing).length
   const canAnswer=me && me.answer===null && !revealed
   const answered=players.filter(p=>p.answered).length
   const feedbackText = !me ? 'Answer revealed' : me.earned ? 'Correct! +'+me.earned+' pts' :
@@ -479,12 +554,25 @@ function game() {
   const info= revealed ? feedbackText : !me ? 'Waiting for answers…' :
     canAnswer ? (me.streak ? me.streak+' in a row!':'Choose an answer') : 'Answer locked in!'
   const progress=Math.round(100*(index+(revealed?1:0))/total)
-  paint(top+`<div class="wrap game">
+  const header=top+`<div class="wrap game theme-${theme.id} ${me?.arcade?'arcade-game':''}">
     <div class="row game-info">
-      <div class="game-title">${shared&&!revealed?esc(me.name)+'’s turn':esc(state.title)}</div>
+      <div class="game-title">${theme.id!=='classic'?'<strong class="mode-label">'+theme.name+'</strong> ':''}${shared&&(!revealed||me.turn||shared.showPrize)?esc(me.name)+'’s turn':esc(state.title)}</div>
       ${me?`<span class="score"><img alt="" width="23" src="/star.svg">${me.score} pts</span>`:''}
     </div>
-    <div class="track"><div style="width:${progress}%"></div>${pal(me?.avatar??0)}</div>
+    <div class="track"><div style="width:${progress}%"></div>${pal(me?.avatar??0)}</div>`
+  if(revealed&&me?.turn) {
+    paint(header+turnScreen(state)+'</div>',theme.name)
+    window.scrollTo(0,0)
+    return
+  }
+  if(shared?.showPrize) {
+    paint(header+`<section class="panel results">${turnResult(me)}<button class="btn purple" data-do="pass-bonus">${pending?'Next Player':'Show Scores'} ${icon('right')}</button></section></div>`,theme.name)
+    window.scrollTo(0,0)
+    return
+  }
+  paint(header+`
+    ${revealed&&!shared?turnResult(me):''}
+    ${pending?`<div class="pending-turns">${pending} ${pending===1?'player is':'players are'} taking a bonus turn.</div>`:''}
     <section class="panel play-panel">
       <div class="row">
         <strong>Question ${index+1} of ${total}</strong>
@@ -501,7 +589,7 @@ function game() {
       }).join('')}</div>
       <div class="row next-row">
         <strong class="${revealed&&me?(me.earned?'correct':'danger'):''}">${info}</strong>
-        ${revealed ? (solo||host ? `<button class="btn purple" data-do="next">${index+1===total?'See Results':'Next Question'} ${icon('right',19)}</button>`:'<span>Waiting for host…</span>') :
+        ${revealed ? (solo||host ? `<button class="btn purple" data-do="next">${pending?'End Bonus Turns':index+1===total?'See Results':'Next Question'} ${icon('right',19)}</button>`:'<span>Waiting for host…</span>') :
           host&&!shared?'<button class="btn" data-do="reveal">Reveal Answer</button>':''}
       </div>
     </section>
@@ -523,7 +611,7 @@ function lobby() {
   }
   paint(bar('exit',host?'Close Room':'Leave')+`
     <div class="wrap lobby">
-      <div class="lobby-title"><h2>${esc(title)}</h2><span>${countLabel(total)}</span></div>
+      <div class="lobby-title"><h2>${esc(title)}</h2><span>${countLabel(total)}</span>${modeBanner(state.gameMode)}</div>
       <div class="lobby-grid">
         <section class="panel room">
           <h3>Game code</h3>
@@ -587,8 +675,12 @@ function updateRoom(data) {
         prev.index===data.index && prev.me?.answer===data.me?.answer) {
       // Other people answering shouldn't replace a button under the player's finger.
       $('.answered').lastChild.textContent=' '+data.players.filter(p=>p.answered).length+'/'+data.players.length+' answered'
+    } else if(data.me?.turn && prev?.me?.turn && data.round===prev.round && data.index===prev.index &&
+        JSON.stringify(data.me.turn)===JSON.stringify(prev.me.turn)) {
+      // Preserve the player's current puzzle while others finish their turns.
     } else {
       if(data.phase==='reveal' && prev?.phase!=='reveal') feedback()
+      if(data.me?.result&&prev?.me?.turn) bonusSound()
       if(data.phase==='results') beep([392,493,587,784],.14)
       const scroll=window.scrollY
       game()
@@ -676,7 +768,7 @@ dialog.addEventListener('submit',async e=>{
     return
   }
   if(form.id==='shared') {
-    try {startShared(findSet(form.dataset.set),data.getAll('player').map(s=>s.trim()))}
+    try {startShared(findSet(form.dataset.set),data.getAll('player').map(s=>s.trim()),form.dataset.mode)}
     catch(error){form.querySelector('.form-error').textContent=error.message}
     return
   }
@@ -785,7 +877,7 @@ document.addEventListener('click',async event=>{
         renderCards()
       })
       break
-    case 'edit': case 'create': editor(set);break
+    case 'edit': case 'create': dialog.close();editor(set);break
     case 'save': saveSet();break
     case 'cancel-editor':
       if(editing.dirty) confirmAction('Discard changes?', 'Any unsaved edits to this set will be lost.', 'Discard', home)
@@ -799,26 +891,42 @@ document.addEventListener('click',async event=>{
       break
     }
     case 'join': profileForm(true);break
-    case 'host':
-      btn.disabled=true
-      try { setRoom(await post('host',{set,...user})) }
-      catch(err) { notice(messageFor(err)) }
-      finally { btn.disabled=false }
-      break
+    case 'modes': chooseMode();break
+    case 'host': case 'solo': case 'shared': chooseMode(action,set);break
+    case 'pick-mode': await pickMode(id,btn);break
+    case 'launch': await launchGame(id,findSet($('#play-set').value),selection.id,btn);break
     case 'copy-link': copyLink(btn.dataset.link); break
     case 'remove': live('remove',{id:Number(id)});break
     case 'start': live('start',settings);break
-    case 'solo': newSolo(set);break
-    case 'shared': setupShared(set);break
     case 'seat': addSeat();break
     case 'ready': game();break
+    case 'hide-signal':
+      $('.signal-show').hidden=true
+      $('.signal-guess').hidden=false
+      $('.signal-guess button').focus({preventScroll:true})
+      break
+    case 'bonus': bonusMove(Number(id));break
+    case 'reel': {
+      const marker=$('#bobber').getBoundingClientRect()
+      const cast=$('.cast').getBoundingClientRect()
+      bonusMove(Math.round(100*(marker.left+marker.width/2-cast.left)/cast.width))
+      break
+    }
+    case 'pass-bonus': shared.showPrize=false;if(!nextSeat()) sharedSummary();break
     case 'reveal':
       if(state.me?.answer===null) confirmAction('Reveal now?', 'You haven’t answered yet. Revealing ends this question for everyone.', 'Reveal', ()=>live('reveal'))
       else live('reveal')
       break
     case 'answer': shared?sharedAction('answer',Number(id)):solo ? answerSolo(Number(id)) : live('answer',{choice:Number(id)});break
-    case 'next': shared?sharedAction('next'):solo?nextSolo():live('next');break
-    case 'again': shared?startShared(shared.set,shared.names):solo?newSolo(solo.set):live('again');break
+    case 'next':
+      if(state.players.some(p=>p.playing)) {
+        const current=state.index,round=state.round
+        confirmAction('End bonus turns?', 'Players still playing will miss out on this bonus.', 'End Turns', ()=>{
+          if(state?.index===current&&state?.round===round&&state?.phase==='reveal') live('next',{skip:true})
+        })
+      } else shared?sharedAction('next'):solo?nextSolo():live('next')
+      break
+    case 'again': shared?startShared(shared.set,shared.names,shared.gameMode):solo?newSolo(solo.set,state.gameMode):live('again');break
     case 'forget': leaveRoom();break
     case 'exit':
       if(shared) {

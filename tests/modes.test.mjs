@@ -1,0 +1,162 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { Rooms } from '../rooms.mjs'
+import { modes, startPlayer, clearAnswer, revealAnswer, playTurn, validArcade, publicPlayer } from '../public/modes.js'
+import { modeGallery, modeBanner, turnScreen, turnResult } from '../public/mode-ui.js'
+
+const q={text:'Choose the planet',answers:['Mars','Ice'],correct:0}
+const set={title:'Space',questions:[q,q]}
+function room(id) {
+  const game=new Rooms()
+  const h=game.handle('host',{set,gameMode:id,name:'Tess',avatar:1})
+  const g=game.handle('join',{code:h.code,name:'Pip',avatar:3})
+  const see=who=>game.handle('state',who)
+  const send=(who,action,fields={})=>{
+    const {index,phase,round}=see(who)
+    return game.handle(action,{code:who.code,key:who.key,index,phase,round,...fields})
+  }
+  return {game,h,g,see,send}
+}
+const answer=(id,p,index=0,right=true)=>{
+  clearAnswer(p)
+  p.answer=right?0:1
+  revealAnswer(id,p,q,index)
+}
+const best=(id,t)=>({
+  cyber:()=>t.options.indexOf(t.code),cafe:()=>t.options.findIndex(x=>t.order.includes(x)),
+  dig:()=>t.digs.length,treasure:()=>1,fish:()=>t.center,keep:()=>0,rally:()=>1,factory:()=>1
+})[id]()
+test('gallery and mode banners include every mode',()=>{
+  const html=modeGallery('Solo <Quiz>')
+  assert.equal(modes.length,9)
+  assert.match(html,/Solo &lt;Quiz&gt;/)
+  for(const {id,name} of modes) {
+    assert.ok(modeBanner(id).includes(name))
+    assert.ok(html.includes('aria-label="'+name+'"'))
+    assert.ok(html.includes('art-'+id))
+  }
+})
+for(const {id,name} of modes) test(name+' works for both players, guards turns and resets on replay',()=>{
+  const {h,g,see,send}=room(id)
+  assert.equal(see(g).gameMode,id)
+  send(h,'start',{time:0})
+  assert.throws(()=>send(h,'bonus',{step:0,move:1}),{status:409})
+  send(g,'answer',{choice:0})
+  assert.equal(see(g).me.turn,undefined)
+  const reveal=send(h,'answer',{choice:1})
+  assert.equal(reveal.me.turn,undefined)
+  assert.equal(reveal.me.score,0)
+  assert.throws(()=>send(h,'bonus',{step:0,move:1}),{status:409})
+  assert.equal(see(g).me.earned,100)
+  assert.equal(see(g).me.score,100)
+  assert.equal(see(g).me.secret,undefined)
+  if(id!=='classic') {
+    assert.throws(()=>send(h,'next'),/Wait/)
+    assert.throws(()=>send(g,'bonus',{step:0,move:-1}),/available move/)
+    assert.throws(()=>send(g,'bonus',{step:0,move:5000}),/available move/)
+    assert.throws(()=>send(g,'bonus',{step:1,move:1}),{status:409})
+    assert.equal(see(h).players.find(p=>p.id===g.me.id).turn,undefined)
+    for(let i=0;i<3&&see(g).me.turn;i++) {
+      const s=see(g)
+      assert.ok(validArcade(id,s.me))
+      assert.match(turnScreen(s),/mini-game/)
+      send(g,'bonus',{step:i,move:best(id,s.me.turn)})
+    }
+    const p=see(g).me
+    assert.ok(validArcade(id,p))
+    assert.ok(p.result.bonus>0)
+    assert.ok(turnResult(p).includes('bonus pts'))
+    assert.equal(p.score,100+p.result.bonus)
+    assert.throws(()=>send(g,'bonus',{step:0,move:1}),{status:409})
+    assert.equal(see(h).players[0].score,p.score)
+  }
+  send(h,'next')
+  assert.equal(see(g).me.result,undefined)
+  send(h,'answer',{choice:0})
+  send(g,'answer',{choice:0})
+  assert.throws(()=>send(g,'next',{skip:true}),{status:403})
+  const end=send(h,'next',{skip:true})
+  assert.equal(end.phase,'results')
+  assert.equal(end.me.turn,undefined)
+  assert.ok(!end.players.some(p=>p.playing))
+  send(h,'again')
+  for(const p of [h,g]){
+    assert.equal(see(p).me.score,0)
+    assert.equal(see(p).me.arcade?.bonus||0,0)
+    assert.equal(see(p).me.result,undefined)
+  }
+})
+
+test('memory and café turns each have one solution and build their own streaks',()=>{
+  for(const id of ['cyber','cafe']) {
+    const p=startPlayer(id)
+    for(let i=0;i<14;i++){
+      answer(id,p,i)
+      const t=p.turn
+      assert.equal(new Set(t.options).size,3)
+      const choice=best(id,t)
+      assert.ok(choice>=0)
+      if(id==='cafe')assert.ok(!t.options.includes(t.ready))
+      playTurn(id,p,choice)
+      assert.equal(p.arcade.meter,i+1)
+    }
+    answer(id,p)
+    playTurn(id,p,(best(id,p.turn)+1)%3)
+    assert.equal(p.result.bonus,0)
+    assert.equal(p.arcade.meter,0)
+  }
+})
+
+test('fuel, production and shields carry over with different tradeoffs',()=>{
+  const p=startPlayer('rally')
+  for(let i=0;i<3;i++){answer('rally',p,i);playTurn('rally',p,i===2?1:0)}
+  assert.equal(p.result.bonus,230)
+  assert.equal(p.arcade.meter,0)
+  answer('rally',p)
+  assert.throws(()=>playTurn('rally',p,1))
+  const factory=startPlayer('factory')
+  answer('factory',factory)
+  playTurn('factory',factory,0)
+  assert.equal(factory.result.bonus,0)
+  answer('factory',factory)
+  playTurn('factory',factory,1)
+  assert.equal(factory.result.bonus,85)
+  const keep=startPlayer('keep')
+  answer('keep',keep,0)
+  playTurn('keep',keep,2)
+  assert.equal(keep.result.bonus,130)
+  answer('keep',keep,1)
+  playTurn('keep',keep,2)
+  assert.equal(keep.result.bonus,0)
+  assert.equal(keep.arcade.meter,0)
+})
+test('digs give distance clues, reject repeats and keep the egg hidden',()=>{
+  const p=startPlayer('dig')
+  answer('dig',p)
+  p.secret=8
+  playTurn('dig',p,0)
+  assert.equal(p.turn.digs[0].heat,3)
+  assert.equal(publicPlayer(p).secret,undefined)
+  assert.throws(()=>playTurn('dig',p,0))
+  playTurn('dig',p,7)
+  assert.equal(p.turn.digs[1].heat,1)
+  playTurn('dig',p,8)
+  assert.equal(p.result.bonus,70)
+})
+test('fishing rewards accuracy and offers a steady, untimed option',()=>{
+  for(const [move,points] of [[0,15],[30,80],[50,135],[101,55]]){
+    const p=startPlayer('fish')
+    answer('fish',p)
+    p.turn.center=50
+    playTurn('fish',p,move)
+    assert.equal(p.result.bonus,points)
+  }
+})
+test('unknown modes and invalid peer puzzle values are refused',()=>{
+  assert.throws(()=>room('unknown'),/Choose a game mode/)
+  assert.equal(validArcade('bad',{}),false)
+  const p=startPlayer('cyber')
+  answer('cyber',p)
+  p.turn.options[0]='invalid'
+  assert.equal(validArcade('cyber',p),false)
+})

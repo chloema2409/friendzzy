@@ -1,0 +1,169 @@
+/* The game library */
+.mode-launch{font-size:16px;min-height:42px;padding:7px 15px 10px;border-width:2px;color:#fff;background:#7342df;--base:#5428b6;gap:7px}
+.mode-page{padding:26px 0 64px;max-width:1010px}
+.mode-heading{text-align:center;margin-bottom:24px;overflow-wrap:anywhere}
+.mode-heading h2{font-size:clamp(31px,4vw,46px);letter-spacing:-.8px}
+.mode-heading p{font-weight:900;margin-top:5px;font-size:17px;color:#695888}
+.mode-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px}
+.mode-card{display:flex;flex-direction:column;overflow:hidden;background:#fff;transition:transform .15s,box-shadow .15s}
+.mode-art{display:block;width:100%;aspect-ratio:320/132;flex-shrink:0}
+.art-cyber{background:linear-gradient(155deg,#21184f,#543bc9 57%,#844dff)}
+.art-cafe{background:linear-gradient(#ffcc9f,#ffa1a1)}
+.art-treasure{background:linear-gradient(#51d8ff,#abf6ff 50%,#fffaa8)}
+.art-rally{background:linear-gradient(160deg,#332271,#7052da 64%,#ab81ff)}
+.art-fish{background:linear-gradient(#3bc4f9,#a0f9ff 70%)}
+.art-factory{background:linear-gradient(140deg,#57d5f5,#45acfb)}
+.art-dig{background:linear-gradient(#65daea,#f1ffb2)}
+.art-keep{background:linear-gradient(168deg,#9b6aff,#ffa0b1 70%,#ffe392)}
+.art-classic{background:linear-gradient(#89d7ff,#e3fcff)}
+.mode-caption{display:flex;flex-direction:column;align-items:center;gap:5px;padding:12px 14px 15px;width:100%;border-top:var(--edge)}
+.mode-caption strong{font:400 26px/1.08 var(--heading)}
+.mode-caption small{font-weight:800;font-size:15px;color:#685d7e;line-height:1.25;text-wrap:balance}
+@media(hover:hover){
+  .mode-card:hover,.mini-choice:enabled:hover,.dig-grid button:hover{transform:translateY(-4px);box-shadow:0 7px 0 var(--ink)}
+  .mini-choice:enabled:hover{background:#ffefae}
+}
+.mode-card:active,.mini-choice:enabled:active,.dig-grid button:active{transform:translateY(2px);box-shadow:0 1px 0 var(--ink)}
+.mode-banner{background:#f2edff;border:2px solid #daceff;border-radius:16px;display:flex;align-items:center;gap:13px;padding:9px 12px 9px 9px;max-width:495px;text-align:left}
+.mode-banner .mode-art{width:108px;border-radius:9px;aspect-ratio:1.6}
+.mode-banner h3{font-size:22px}
+.mode-banner p{font-size:14px;line-height:1.27;color:#5b4c74;margin-top:3px}
+.quiz-select{display:block;margin-top:18px;font-weight:900}
+.quiz-select select{margin-top:6px}
+.lobby-title .mode-banner{margin-top:8px}
+#shared .mode-banner{margin-bottom:12px}
+#shared .mode-banner+p{margin-top:8px}
+.mode-total,.mode-label{background:#eae0ff;color:#5625b9;border-radius:11px;display:inline-block;font-size:16px;padding:5px 10px;white-space:nowrap}
+.mode-total{font-weight:900;margin-top:12px}
+.arcade-game .play-panel h2{margin:22px auto}
+.arcade-game .choice{min-height:76px}
+.mini-game{overflow:hidden;max-width:680px;margin:0 auto 20px;text-align:center}
+.mini-banner{display:flex;gap:20px;align-items:center;text-align:left;border-bottom:var(--edge);background:#fff8da}
+.mini-banner .mode-art{width:43%;border-right:var(--edge)}
+.mini-banner h3{font-size:clamp(26px,3vw,34px)}
+.mini-banner strong{font-size:18px;color:#157450;display:flex;align-items:center;gap:5px;margin-top:4px}
+.puzzle{padding:24px 26px 14px}
+.puzzle h2{font-size:clamp(24px,3vw,32px)}
+.puzzle p{font-size:16px;margin:8px auto 20px;max-width:470px;line-height:1.45;color:#665579;text-wrap:balance}
+.turn-footer{color:#786890;font-size:14px;margin:9px 0 18px}
+.mini-options,.catch-actions{display:flex;justify-content:center;gap:14px;margin:10px auto 0}
+.mini-choice,.dig-grid button,.dug{border:var(--edge);background:#f4eeff;border-radius:15px;box-shadow:0 4px 0 var(--ink);padding:14px 8px;display:flex;flex-direction:column;justify-content:center;align-items:center;font-size:20px;line-height:1.2;font-weight:950;flex:1;gap:6px;transition:transform .12s,box-shadow .12s}
+.mini-choice small{font-size:15px;font-weight:850;color:#695086}
+.mini-choice .prop,.machine .prop{width:74px;height:74px}
+.turn-footer,.mode-total,.mini-choice{font-variant-numeric:tabular-nums}
+.bonus-outcome,.pending-turns{margin:0 auto 18px;border:2px solid var(--ink);background:#fff0b6;box-shadow:0 3px var(--ink);border-radius:16px;text-align:center;padding:12px 16px;display:flex;justify-content:center;align-items:center;gap:13px}
+.bonus-outcome strong{font:400 25px/1.2 var(--heading);color:#6c3608}
+.bonus-outcome p{margin:4px 0 0;font-size:16px;line-height:1.3;color:#654329}
+.bonus-outcome .pal,.bonus-outcome .prop{width:60px;height:60px;background:none}
+.pending-turns{font-weight:900;background:#e4fbff}
+.opened{display:flex;gap:8px}
+.opened span{display:grid;justify-items:center;font-weight:950;padding:2px 6px}
+.opened .prop{width:44px;height:40px}
+.opened .picked{background:white;border-radius:10px;outline:2px solid var(--ink)}
+/* Cyber Quest */
+.play-cyber .puzzle,.play-cyber .turn-footer,.play-cyber.mini-game{background:#211b43;color:#fff}
+.play-cyber .puzzle p,.play-cyber .turn-footer{color:#cfc3ff}
+.digits{display:inline-flex;align-items:center;justify-content:center;gap:5px;line-height:1.05;font:400 28px var(--heading)}
+.digits b{font-weight:400;min-width:.88em;color:#322045;border-radius:.18em;padding:.08em .06em;box-shadow:inset 0 -.08em #30144d24}
+.signal-show .digits{display:flex;margin:20px auto 26px;font-size:46px}
+.key1{background:#8cf8e7}.key2{background:#ffabbd}.key3{background:#ffdb77}.key4{background:#c9acff}.key5{background:#8bdaff}.key6{background:#ffb380}
+.signal-guess .mini-options{flex-direction:column;max-width:280px;gap:12px}
+.signal-guess .mini-choice{background:#403269;border:2px solid #9477db;padding:9px}
+.signal-guess .mini-choice:hover{border-color:#6efcea;background:#514288}
+/* Café orders, upgrades and treasure */
+.play-cafe .mini-choice{background:#ffe1ee}
+.food{display:grid;justify-items:center;gap:5px;font-size:15px}
+.food .pal,.machine .pal{background:none;width:70px;height:70px}
+.cafe-order,.order-bubble,.machine{display:flex;align-items:center;gap:15px;justify-content:center}
+.cafe-order{margin:18px auto 24px}
+.cafe-order>.pal{width:84px;height:84px;background:#ffd7b8;border:2px solid var(--ink)}
+.order-bubble,.tray{border:2px solid var(--ink);border-radius:16px;padding:10px;background:#fff6e3}
+.order-bubble{position:relative}
+.order-bubble:before{content:'';position:absolute;left:-8px;top:36%;width:12px;height:12px;transform:rotate(45deg);background:inherit;border-left:2px solid var(--ink);border-bottom:2px solid var(--ink)}
+.cafe-order .food{gap:1px;font-size:14px}
+.cafe-order .food .pal{width:53px;height:53px}
+.tray{background:#d2ffd9;color:#196346;line-height:1.05;padding:6px 12px}
+.tray>span:first-child{font-size:13px;font-weight:950;display:block}
+.tray .food .pal{width:42px;height:42px}
+.machine{background:#f6f1ff;border-radius:16px;padding:10px;margin:0 auto 19px;max-width:395px;font-weight:950}
+.cells{display:flex;gap:5px;margin:5px auto 0;justify-content:center}
+.cells i{border:2px solid var(--ink);border-radius:6px;background:white;width:34px;height:23px}
+.cells .charged{background:#75e4b3;box-shadow:inset 0 -4px #0bb66766}
+.flames{color:#a93026;background:#ffd2ae;padding:8px;border-radius:10px}
+.play-treasure .mini-choice{background:#ffdfdf}
+.play-treasure .mini-choice:nth-child(2){background:#c1ffda}
+.play-treasure .mini-choice:nth-child(3){background:#cbe8ff}
+.play-treasure .mini-choice:nth-child(2) svg,.opened span:nth-child(2) svg{filter:hue-rotate(100deg)}
+.play-treasure .mini-choice:nth-child(3) svg,.opened span:nth-child(3) svg{filter:hue-rotate(209deg)}
+/* Fishing pond and dino excavation */
+.cast{height:44px;border:3px solid var(--ink);position:relative;background:#9bdeff;border-radius:18px;margin:30px auto;width:94%}
+.cast i,.cast em{position:absolute;top:0;bottom:0;left:var(--target);transform:translateX(-50%);width:40%;background:#3fc782}
+.cast em{width:16%;background:#ffdb32;border-inline:2px solid var(--ink)}
+.cast b{position:absolute;left:0;top:-13px;bottom:-13px;width:14px;background:linear-gradient(#ff4e63 48%,white 48%);border:3px solid var(--ink);border-radius:12px;transform:translateX(-50%);animation:cast 1.4s linear infinite alternate}
+@keyframes cast{to{left:100%}}
+.catch-actions .mini-choice{max-width:180px;padding:10px;font-size:17px}
+.dig-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;max-width:285px;margin:15px auto 18px}
+.dig-grid button,.dug{height:54px;padding:4px;border-radius:12px;background:#f7bb72;box-shadow:0 3px var(--ink),inset 0 -6px #bd743b59;line-height:1}
+.dug{font-size:16px;box-shadow:none}
+.warm1{background:#ff8d86}.warm2{background:#ffe983}.warm3{background:#94e3ff}
+@media(max-width:970px){
+  .section-title{gap:9px}.section-title span{display:none}
+  .mode-grid{gap:16px}.mode-caption{padding:10px 9px 13px}
+}
+@media(max-width:760px){
+  .mode-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .mode-card:last-child{grid-column:1/-1;flex-direction:row;align-items:center}
+  .mode-card:last-child .mode-art{width:46%;border-right:2px solid var(--ink)}
+  .mode-card:last-child .mode-caption{border:0}
+  .library-head{align-items:stretch;flex-direction:column;gap:14px}
+  .section-title{width:100%}.section-title .mode-launch{margin-left:auto}
+  .filters{width:100%}.search{flex:1;min-width:0}
+  .bonus-outcome{flex-wrap:wrap}.bonus-outcome>div:not(.opened){flex:1;min-width:140px}
+}
+@media(max-width:560px){
+  .mode-grid{gap:15px 11px}.mode-card{border-radius:15px;border-width:2px}
+  .mode-caption{padding:9px 5px 11px;gap:4px;border-top-width:2px}
+  .mode-card:last-child .mode-art{aspect-ratio:1.7}
+  .mode-caption strong{font-size:clamp(17px,4.8vw,23px)}
+  .mode-caption small{font-size:13px;line-height:1.2}
+  .mode-heading p{font-size:15px}.mode-page{padding-top:20px}.mode-heading{margin-bottom:16px}
+  .mode-launch{font-size:14px;padding:7px 10px 10px;min-height:38px;gap:4px}
+  .mode-banner{gap:9px}.mode-banner .mode-art{width:75px;aspect-ratio:1.16}.mode-banner p{font-size:13px}
+  .puzzle{padding:18px 12px 8px}.puzzle p{font-size:14px;margin-bottom:14px}
+  .mini-banner{gap:12px}.mini-banner .mode-art{width:39%;aspect-ratio:1.42}
+  .mini-banner h3{font-size:22px}.mini-banner strong{font-size:14px}
+  .mini-options,.catch-actions{gap:7px}.mini-choice{padding:10px 2px;font-size:15px;border-width:2px;border-radius:12px}
+  .mini-choice small{font-size:13px;line-height:1.25}.mini-choice .prop{width:58px;height:58px}
+  .food{font-size:14px}.food .pal{width:56px;height:56px}
+  .cafe-order,.order-bubble,.machine{gap:7px}.cafe-order{margin:12px auto 16px}
+  .cafe-order>.pal{width:44px;height:44px}.order-bubble,.tray{padding:7px 4px}
+  .cafe-order .food,.tray .food{font-size:12px}.cafe-order .food .pal{width:39px;height:39px}
+  .tray .food .pal{width:32px;height:32px}.order-bubble:before{width:8px;height:8px;left:-6px}
+  .machine{padding:8px 4px;font-size:14px}.machine .pal,.machine .prop{width:50px;height:50px}
+  .cells i{width:24px;height:20px}.flames{padding:6px}
+  .game-title{font-size:15px}.mode-label{font-size:14px;padding:3px 6px}
+  .arcade-game .choice{min-height:58px}.arcade-game .play-panel h2{margin:15px auto}
+  .signal-show .digits{font-size:34px}.catch-actions .btn{padding-inline:12px}.catch-actions .mini-choice{font-size:14px}
+  .bonus-outcome{padding:9px;gap:7px}.bonus-outcome strong{font-size:21px}.bonus-outcome p{font-size:14px}
+}
+@media(max-width:355px){
+  .cafe-order>.pal,.order-bubble:before{display:none}
+  .mini-choice .prop{width:46px;height:46px}
+  .mode-caption strong{font-size:16px}
+}
+@media(prefers-reduced-motion:reduce){.cast b{animation-duration:3.8s}}
+/* A matching backdrop and progress trail tie each quiz to its bonus game. */
+#app:has(.theme-cyber){--sky:#d7d6ff;--trail:#6150dc}
+#app:has(.theme-cafe){--sky:#ffe0e9;--trail:#f76390}
+#app:has(.theme-treasure){--sky:#fff0bd;--trail:#ed9d24}
+#app:has(.theme-rally){--sky:#ddd5ff;--trail:#8856e6}
+#app:has(.theme-fish){--sky:#c1efff;--trail:#279ddd}
+#app:has(.theme-factory){--sky:#c7f7f0;--trail:#1bb698}
+#app:has(.theme-dig){--sky:#e4fbc1;--trail:#70bb44}
+#app:has(.theme-keep){--sky:#ffdfcd;--trail:#e7705a}
+#app:has(.arcade-game){min-height:100svh;background:radial-gradient(#84679418 1.1px,transparent 1.2px) 0 0/20px 20px,linear-gradient(var(--sky),#fffdf5)}
+.arcade-game .track{background:#ffffffbe}
+.arcade-game .track div{background:var(--trail)}
+.arcade-game .mode-label{background:#ffffffab;color:var(--ink)}
+.arcade-game .track .pal{background:var(--sky)}
+@media(max-width:340px){.mode-card:last-child .mode-art{aspect-ratio:1.4}}
