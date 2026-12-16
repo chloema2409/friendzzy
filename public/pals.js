@@ -1,7 +1,7 @@
 // Small original vector stickers. Shapes share a 100-unit viewBox so they stay crisp
 // as a miniature profile picture and at the larger pack-opening size.
 const red='#ec4156', ink='#322343', snow='#fff9ec', pink='#ff90af', rose='#ed4772', gold='#ffd349', sea='#64dafa', mint='#6fe096', leaf='#22ad73', violet='#a57af5', caramel='#df8d49', peach='#ffc38b'
-const P=(path,fill='none',width=3.5)=>`<path d="${path}" fill="${fill}" stroke-width="${width}"/>`
+const P=(path,fill='none',width=3.5,stroke)=>`<path d="${path}" fill="${fill}" stroke-width="${width}"${stroke?' stroke="'+stroke+'"':''}/>`
 const E=(x,y,rx,ry,c,w=0)=>`<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="${c}" stroke-width="${w}"/>`
 const R=(x,y,w,h,s,c,l=3.5)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${s}" fill="${c}" stroke-width="${l}"/>`
 const G=(t,s)=>`<g transform="${t}">${s}</g>`
@@ -65,6 +65,97 @@ function elephant() {
     P('M47 60H53M47 67H52M63 75L71 73','none',2.2)
   return ears+cheeks+shine(38,29)+face(47,.84,'none')+trunk
 }
+// The glints stay on the same side in both eyes, even on mirrored faces.
+const brightEye=(x,y,r,iris='#996492')=>
+  E(x,y,r,1.13*r,ink)+E(x+.05*r,y+.54*r,.68*r,.38*r,iris)+
+  E(x-.29*r,y-.4*r,.39*r,.39*r,'#fff')+E(x+.4*r,y+.31*r,.18*r,.18*r,'#fff')
+const rosy=(x,y,s=1)=>mirror(E(x,y,6.7*s,3.7*s,'#ff859a')+E(x-2*s,y-s,2.4*s,1.1*s,'#ffced0'))
+
+function woodlandOwl() {
+  const body=P('M12 50C12 25 29 9 50 9S88 25 88 50Q88 89 50 91Q12 89 12 50Z','#bc6840')+
+    E(50,68,26,21,'#ffda9a')+
+    mirror(P('M14 45C3 50 3 77 14 81Q26 77 24 59Z','#985037',3)+
+      P('M11 65Q13 70 16 71','none',2)+
+      P('M24 87C24 79 41 79 42 87Q41 95 33 94Q24 95 24 87Z','#ffb132',2.8))+
+    P('M36 70q4 6 8 0M56 70q4 6 8 0M46 78q4 5 8 0','none',2.4,'#c57a43')
+  const mask=P('M39 16Q41 20 44 21L43 16ZM47 15L50 23L53 15ZM57 16L56 21Q59 20 61 16Z','#f8b569',0)+
+    P('M50 33C39 14 11 21 11 45C11 60 26 70 42 64Q50 61 58 64C74 70 89 60 89 45C89 21 61 14 50 33Z',snow,3.2)+
+    mirror(E(32,43,13,13.5,'#ffba37',2.3))+brightEye(33,43,9.5,'#94604d')+brightEye(67,43,9.5,'#94604d')+
+    rosy(24,59,.72)
+  const beak=P('M42 54Q50 47 58 54Q57 60 50 66Q43 60 42 54Z','#ff9526',2.7)+
+    P('M46 54Q50 51 54 54Q50 59 46 54Z','#ffe470',0)
+  return body+mask+beak
+}
+
+function hamster() {
+  const ears=mirror(E(23,28,13.2,14,'#f3a554',3.4)+E(23,28,7.8,8.6,'#ff9b9d'))
+  const cheeks=P('M14 46Q18 18 50 18Q82 18 86 46C105 70 85 91 50 89C15 91-5 70 14 46Z','#ffbc65')+
+    P('M10 55C16 47 33 55 39 43C43 34 42 23 50 23C58 23 57 34 61 43C67 55 84 47 90 55C99 76 75 87 50 87C25 87 1 76 10 55Z',snow,0)+
+    P('M11 67Q22 85 50 80Q78 85 89 67C85 82 67 87 50 87C33 87 15 82 11 67Z','#ffdfc4',0)
+  const smile=brightEye(31,51,6.9)+brightEye(69,51,6.9)+rosy(21,63)+
+    P('M46 54Q50 52 54 54Q54 57 50 59Q46 57 46 54Z','#ff8797',1.9)+
+    P('M42 60Q46 65 50 59Q54 65 58 60','none',2.3)
+  const snack=P('M50 69C35 81 40 94 50 94C60 94 65 81 50 69Z','#645474',2.6)+
+    P('M50 74Q44 86 50 92Q53 85 50 74Z','#f8d8a9',0)+
+    mirror(G('rotate(-24 35 80)',E(35,80,8.5,7.4,snow,2.7)+P('M34 81v4','none',1.6)))
+  return ears+cheeks+smile+snack
+}
+
+function calico() {
+  const coat='M13 41C10 21 12 6 22 11L39 23Q50 20 61 23L78 11C88 6 90 21 87 41C101 68 79 87 50 87C21 87-1 68 13 41Z'
+  const markings=P('M13 41C10 21 12 6 22 11L39 23L46 22C46 37 37 43 24 44Q16 44 10 52Z','#ff9e39',0)+
+    P('M61 23L78 11C88 6 90 21 87 41L90 49C77 44 77 38 67 37Q55 35 54 22Z','#534661',0)+
+    P('M77 72Q84 70 89 59Q86 79 63 83Q64 75 77 72Z','#ff9e39',0)+
+    P('M12 63Q22 63 26 73Q21 75 18 73Z','#534661',0)+P(coat,'none',3.6)
+  const features=mirror(P('M20 34Q17 14 23 20L32 28Z','#ff9aab',1.9)+
+    P('M20 60L5 57M20 65L6 69','none',2.5))+
+    brightEye(32,52,7.5,'#4dbdad')+brightEye(68,52,7.5,'#4dbdad')+rosy(28,64,.88)+
+    P('M46 57Q50 55 54 57L50 61Z','#ff849a',2)+
+    P('M42 63Q46 67 50 61Q54 67 58 63','none',2.5)
+  const collar=P('M28 80Q50 88 72 80L69 87Q50 94 31 87Z',rose,2.7)+
+    E(50,89,7.5,7.5,gold,2.5)+E(48,86,2.4,1.6,snow)+P('M50 91V95','none',2)
+  return P(coat,snow,0)+markings+features+collar
+}
+
+function toffee() {
+  const ears=mirror(E(22,29,16,16,'#af5a36',3.4)+E(22,29,9.3,9.3,'#6a3841')+E(22,31,7,6,'#fa9a85'))
+  const fur=P('M10 55C11 34 26 22 41 21Q38 17 39 13Q47 13 52 20Q56 13 64 14L61 22C79 27 90 40 90 57C90 92 10 92 10 55Z','#e99249')+
+    P('M14 64Q50 86 86 64Q80 81 50 81Q20 81 14 64Z','#bc603c',0)+
+    mirror(P('M24 41Q28 34 35 37Q33 43 24 41Z','#ffdda0',0))
+  const muzzle=E(50,65,18,14,'#ffefca')+brightEye(30,51,7,'#a75b48')+brightEye(70,51,7,'#a75b48')+rosy(22,62,.9)+
+    P('M43 59C43 54 57 54 57 59Q56 63 50 64Q44 63 43 59Z',ink,1.6)+E(48,58,2.4,1.2,'#ffe2ce')+
+    P('M44 67Q50 63 56 67Q55 75 50 75Q45 75 44 67Z','#ff8298',2.3)+
+    P('M41 66Q46 70 50 64Q54 70 59 66','none',2.3)
+  const scarf=P('M26 76Q50 85 74 76L71 85Q64 87 50 96Q36 87 29 85Z','#35c5b6',3)+star(50,86,.53)
+  return ears+fur+muzzle+scarf
+}
+
+function ladybug() {
+  const feelers=mirror(P('M38 28Q36 15 25 11','none',3.4)+E(24,11,5,5,ink)+E(23,9,1.7,1.7,snow))
+  const body=mirror(P('M20 59L8 52M19 72L5 73M27 82L17 91','none',4.3))+E(50,64,37,29,'#40334d',3.5)
+  const wings=mirror(P('M50 48Q43 79 29 87C21 92 8 84 11 66Q13 45 34 38Z','#ff4155',3.3)+
+    P('M13 74Q23 89 37 74Q17 100 13 74Z','#cb264d',0)+
+    E(21,64,4.8,4.8,ink)+E(29,75,4.3,4.3,ink)+E(16,71,1.8,3,'#ffffffa8'))
+  const head=P('M18 43C17 8 83 8 82 43C82 73 18 73 18 43Z','#433552')+
+    P('M50 36C33 19 20 37 24 49C29 65 71 65 76 49C80 37 67 19 50 36Z','#fff4db',0)+
+    brightEye(38,43,5.3)+brightEye(62,43,5.3)+rosy(31,51,.68)+
+    P('M46 50Q50 56 54 50','none',2.4)
+  return feelers+body+wings+head
+}
+
+function gardenPeach() {
+  const leaves=P('M49 32Q48 18 55 8','none',4)+
+    P('M49 28Q32 29 21 9Q45 4 49 28Z','#8bd559',3)+
+    P('M50 28C56 9 70 6 86 9Q77 34 50 28Z','#29c682',3.2)+
+    P('M54 27L72 17','none',2.1)
+  const fruit=P('M50 31C28 17 7 31 8 55C9 77 31 85 44 90Q50 95 56 90C69 85 91 77 92 55C93 31 72 17 50 31Z','#ff8296')+
+    P('M49 33C28 20 8 34 11 56Q15 79 47 86C70 88 91 65 89 47Q82 23 55 32Q68 38 64 49Q61 38 49 33Z','#ffb08a',0)+
+    P('M15 49Q21 19 49 34Q63 42 60 54Q42 43 15 49Z','#ffd59b',0)+
+    P('M49 31Q62 34 63 46','none',2.5,'#dc5865')
+  const smile=brightEye(32,57,6.8)+P('M62 58Q68 49 74 58','none',4.4)+rosy(25,67,.9)+
+    P('M43 62Q50 65 57 62Q56 72 50 72Q44 72 43 62Z','#ff7394',2.6)
+  return leaves+fruit+shine(27,39)+smile
+}
 function dragon(n){
   const body=[violet,'#ff6548','#93e3ff','#6ad579','#ff9adb','#7171ca'][n]
   const trim=[gold,'#ffbd3c','#fffaff',leaf,'#f667a8','#6df8ff'][n]
@@ -111,7 +202,7 @@ function sticker(i) {
     case 41:return E(50,50,42,40,caramel,3.5)+E(50,47,39,35,pink)+E(50,41,12,10,'#a63b71',3)+E(50,43,9,6,snow)+G('translate(0 -14)',sprinkles)+face(60,1,'happy')
     case 42:return redPanda
     case 43:return spikes('#935741')+head('#94593f')+E(50,61,30,24,'#ffdba4')+face(59,.84,'cat')
-    case 44:return kitten(caramel,gold)+mirror(E(31,52,19,20,snow,2.5))+face(53,1,'bird')
+    case 44:return woodlandOwl()
     case 45:return ears('#aab7cd',true,ink)+head('#aab7cd')+patch+bib()+face(57,1,'cat')
     case 46:return deer
     case 47:return R(23,35,54,54,21,snow)+P('M7 46Q16 -22 76 16Q92 27 94 51Q70 43 42 49Q8 56 7 46Z',red)+mirror(E(25,34,7,7,snow))+E(52,22,10,8,snow)+face(65,.73)
@@ -130,15 +221,15 @@ function sticker(i) {
     case 60:return wing('#caffff')+mirror(P('M33 36L23 11')+E(23,11,5,5,ink))+E(50,53,32,36,gold,3)+P('M21 66Q50 80 79 66M26 77Q50 88 74 77','none',6)+face(45,.88,'happy')
     case 61:return blossom(snow,50,51,1.93)+E(50,51,24,24,gold,2)+face(49,.74)
     case 62:return mirror(E(25,32,18,23,violet,3)+E(24,70,17,16,pink,3)+E(26,32,8,11,gold))+G('translate(18 12) scale(.64)',head(rose)+face(55,1,'happy'))
-    case 63:return E(53,50,34,35,rose,3)+P('M53 17V81','none',3)+mirror(E(31,42,6,6,ink))+G('translate(0 27) scale(1 .74)',head('#6d6291')+face(53,.88,'happy'))
+    case 63:return ladybug()
     case 64:return G('translate(0 -13)',head(leaf))+R(17,58,66,15,5,'#ffab77')+P('M21 73H79L71 90H29Z','#de7154')+face(37,.86)+blossom(pink,63,17,.6)
-    case 65:return E(50,55,40,33,'#ffadbf',3)+G('translate(0 -5)',leafTop())+face(57,1,'happy')+shine(26,38)
+    case 65:return gardenPeach()
     case 66:return head(peach)+mirror(P('M38 27Q3 4 6 54Q18 75 30 42Z','#985334'))+bib()+face(56,.91,'cat')+E(50,71,5,6,pink,1.5)
-    case 67:return ears('#ffae52',true)+head('#ffbf68')+mirror(E(28,68,17,14,snow))+bib()+face(54,.9,'cat')
-    case 68:return kitten(snow)+P('M14 45Q10 8 22 17L39 28Q32 52 14 45Z','#6a6483',0)+mirror(E(32,55,7,9,'#976952'))+face(55,1,'cat')+bow
+    case 67:return hamster()
+    case 68:return calico()
     case 69:return ears('#d9d3e1',true)+head('#d9d3e1')+mirror(P('M8 72L23 67M8 62L22 64','none',2))+bib()+face(55,.92,'cat')
     case 70:return P('M43 29Q20 13 36 6Q54 14 59 28',gold)+head('#7ddfa6')+mirror(E(31,55,17,18,'#fff2b3'))+face(54,1,'bird')
-    case 71:return ears('#ed9e63',true,ink)+head(peach)+P('M22 38Q50 14 78 38L70 53Q50 42 30 53Z','#754945',0)+bib()+face(55,.94,'cat')
+    case 71:return toffee()
     case 72:return P('M19 46C-3 11 41 10 50 14C84 2 100 32 81 45V86H19Z',caramel)+P('M27 45Q3 17 50 21Q96 15 73 45V79H27Z','#fff2ba',0)+face(54,.9,'happy')
     case 73:return each(3,n=>E(50,71-n*17,40,15,'#f2a049',3))+E(50,33,40,14,'#ffd16f',3)+R(36,19,28,17,4,'#fff792',2)+face(54,1,'happy')
     case 74:return cloud()+E(48,54,24,23,gold,3)+face(53,.7,'happy')+shine(39,41)
