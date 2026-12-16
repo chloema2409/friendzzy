@@ -1,4 +1,4 @@
-import { avatars, times, validate, gameLengths, gameQuestions } from './rules.js'
+import { avatars, times, maxWrongWait, answeredWrong, validate, gameLengths, gameQuestions } from './rules.js'
 import { newCafe, openCafe } from './cafe.js'
 import { lockVault, newVault } from './cyber.js'
 import { canPlay } from './library.js'
@@ -29,11 +29,23 @@ function startQuestion(room, now) {
   for (const p of room.players.values()) clearAnswer(p)
 }
 
-function reveal(room) {
+function reveal(room, now) {
   const question = room.questions[room.index]
   room.phase = 'reveal'
   const players=[...room.players.values()]
   for (const p of players) revealAnswer(room.gameMode,p,question,room.index,players)
+  // Everyone sees the solution at the same time. Only players who submitted
+  // a wrong answer carry any remaining wait into the next question.
+  delete room.penalty
+  if(room.wrongWait && room.index+1<room.questions.length) {
+    const ids=players.filter(answeredWrong).map(p=>p.id)
+    if(ids.length)room.penalty={ids,until:now+room.wrongWait*1000}
+  }
+}
+
+function waitRemaining(room,player,now) {
+  if(!player||!room.penalty?.ids.includes(player.id))return 0
+  return Math.max(0,room.penalty.until-now)
 }
 
 function advanceIfReady(room, now) {
@@ -43,7 +55,7 @@ function advanceIfReady(room, now) {
     return
   }
   if (room.phase === 'question' && ((room.deadline && room.deadline <= now) ||
-      [...room.players.values()].every(p => p.answer != null))) reveal(room)
+      [...room.players.values()].every(p => p.answer != null))) reveal(room, now)
 }
 
 // Send each participant just the current prompt, their own answer and the public scoreboard.
@@ -63,6 +75,8 @@ function snapshot(room, key, now) {
   }
   if (room.phase === 'question' || room.phase === 'reveal') {
     const { text, answers, correct } = room.questions[room.index]
+    const waitMs=waitRemaining(room,me,now)
+    if(waitMs)state.waitMs=waitMs
     state.question = { text, answers }
     if (room.phase === 'reveal') state.question.correct = correct
     else if (room.deadline) state.remaining = Math.max(0, room.deadline - now)
@@ -165,15 +179,19 @@ export class Rooms {
           (room.phase==='lobby'||p.vault.pick===null)) room.players.delete(k)
         if(room.phase==='vault') advanceIfReady(room,now)
         break
-      case 'start':
+      case 'start': {
         check(room.phase === 'lobby' && room.players.size, 'Wait for a player to join.')
         check(times.includes(data.time), 'Choose a time limit.')
+        const wait=data.wrongWait===undefined?0:data.wrongWait
+        check(Number.isInteger(wait)&&wait>=0&&wait<=maxWrongWait(data.time),'Choose a valid wait after a wrong answer.')
+        room.wrongWait=wait
         room.time = data.time
         room.original??=room.questions
         room.questionCount??=gameLengths(room.original.length)[0]
         room.questions=gameQuestions(room.original,room.questionCount,data.shuffle)
         startQuestion(room, now)
         break
+      }
       case 'lock':
         check(room.phase==='vault'&&player,'Password selection is closed.',409)
         lockVault(player,data.choice)
@@ -181,6 +199,7 @@ export class Rooms {
         break
       case 'answer':
         check(player && room.phase === 'question' && player.answer === null, 'Already answered.', 409)
+        check(!waitRemaining(room,player,now),'Wait for the countdown to finish.',409)
         check(Number.isInteger(data.choice) && room.questions[room.index].answers[data.choice], 'Choose an answer.')
         player.answer = data.choice
         advanceIfReady(room, now)
@@ -192,7 +211,7 @@ export class Rooms {
         break
       case 'reveal':
         check(room.phase === 'question', 'No question to reveal.')
-        reveal(room)
+        reveal(room, now)
         break
       case 'next':
         check(room.phase === 'reveal', 'Finish this question first.')
@@ -208,6 +227,7 @@ export class Rooms {
       case 'again':
         check(room.phase === 'results', 'Finish this game first.')
         room.phase = 'lobby'
+        delete room.penalty
         if(room.original) {
           room.questions=room.original
           delete room.original

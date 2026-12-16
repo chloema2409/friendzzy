@@ -1,6 +1,7 @@
 // HTTPS deployment: the host tab runs the same room engine as the LAN server.
 // PeerJS brokers a data channel. Sets and host credentials stay on the host.
 import './vendor/peerjs.min.js'
+import { maxWrongWait } from './rules.js'
 import { Rooms } from './rooms.js'
 import { avatars } from './collection.js'
 import { validChoices } from './cyber.js'
@@ -70,6 +71,7 @@ function checkState(s, expectedCode) {
   if(!s || s.host!==false || s.code!==expectedCode || !/^\d{6}$/.test(s.code) ||
     typeof s.title!=='string'|| !['lobby','vault','question','reveal','results'].includes(s.phase) ||
     ![s.total,s.index,s.round,s.time].every(integer) || !Array.isArray(s.players) ||
+    (s.waitMs!=null&&(!Number.isSafeInteger(s.waitMs)||s.waitMs<0||s.waitMs>maxWrongWait(0)*1000))||
     s.players.length>40 || !s.players.every(player) || !s.me || !player(s.me) ||
     !integer(s.me.earned)|| !integer(s.me.streak) || !validArcade(s.gameMode,s.me) ||
     (s.phase==='vault'&&(s.gameMode!=='cyber'||!Array.isArray(s.waiting)||s.waiting.length>40||

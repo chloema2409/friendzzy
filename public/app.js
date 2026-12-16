@@ -2,7 +2,8 @@ import { enter, saver } from './accounts.js'
 import { showCodes } from './redeem.js'
 import { coverForSet, coverPicker, setupCovers } from './photos.js'
 import { setSizeError } from './photo-rules.js'
-import { times, validate, gameQuestions, gameLengths, accepts, correctIds } from './rules.js'
+import { times, maxWrongWait, answeredWrong, validate, gameQuestions, gameLengths, accepts, correctIds } from './rules.js'
+import { answerBanner, waitOptions, updateWait } from './quiz-feedback.js'
 import { modeInfo, startPlayer, clearAnswer, revealAnswer, playTurn } from './modes.js'
 import { instructions, factoryDemo, setupPractice, lengthOptions, lengthNote } from './how-to.js'
 import { refill, shopStart } from './cafe.js'
@@ -36,12 +37,16 @@ function notice(message) {
   clearTimeout(toastHandle)
   toastHandle = setTimeout(()=>toast.classList.remove('show'),3000)
 }
-function beep(notes=[540], duration=.08) {
+function prepareSound() {
   if (!sound || !window.AudioContext) return
   audio ||= new AudioContext()
   if(audio.state==='suspended') audio.resume()
+  return audio
+}
+function beep(notes=[540], duration=.08, gap=0) {
+  if(!prepareSound())return
   notes.forEach((hz,i)=>{
-    const osc=audio.createOscillator(), gain=audio.createGain(), t=audio.currentTime+i*duration
+    const osc=audio.createOscillator(), gain=audio.createGain(), t=audio.currentTime+i*(duration+gap)
     osc.type='triangle'
     osc.frequency.value=hz
     osc.connect(gain).connect(audio.destination)
@@ -503,7 +508,13 @@ function nextSeat() {
 function sharedSummary() {
   shared.seat=0
   state=shared.room.handle('state',shared.seats[0])
-  beep([524,660,784])
+  if(state.phase==='reveal') {
+    // Keep answers private until everyone has taken a turn on this device.
+    shared.misses=shared.seats.map(seat=>shared.room.handle('state',seat).me)
+      .filter(answeredWrong).map(player=>player.answer)
+    if(shared.misses.length)wrongSound()
+    else beep([524,660,784])
+  } else beep([392,493,587,784],.14)
   game()
 }
 
@@ -572,10 +583,13 @@ function refreshShop(){
   dialog.scrollTop=pos
   dialog.querySelector('#food-shop .wide').focus({preventScroll:true})
 }
+function wrongSound() {
+  beep([370,260],.14,.10)
+}
 function feedback() {
-  if(!state.me) beep([440])
-  else if(state.me.earned) beep([660,880,1100],.095)
-  else beep([330,240],.15)
+  if(answeredWrong(state.me))wrongSound()
+  else if(state.me?.earned)beep([660,880,1100],.095)
+  else beep([440])
 }
 function playerTag(p,extra='') {
   return `<span class="player-tag">${pal(p.avatar)}<span>${esc(p.name)}</span>${extra}</span>`
@@ -631,9 +645,11 @@ function game() {
   const pending=players.filter(p=>p.playing).length
   const canAnswer=me && me.answer===null && !revealed
   const answered=players.filter(p=>p.answered).length
-  const feedbackText = !me ? 'Answer revealed' : me.earned ? 'Correct! +'+me.earned+' pts' :
-    me.answer===null ? 'No answer this time' : 'Not quite!'
-  const info= revealed ? feedbackText : !me ? 'Waiting for answers…' :
+  const waiting=canAnswer&&state.waitMs>0
+  const missed=shared?shared.misses?.length>0:answeredWrong(me)
+  const feedbackText = missed ? 'Look for the check mark' : shared ? 'Everyone got it right!' :
+    !me ? 'Answer revealed' : me.earned ? 'Correct! +'+me.earned+' pts' : 'No answer this time'
+  const info= revealed ? feedbackText : !me ? 'Waiting for answers…' : waiting ? 'Get ready…' :
     canAnswer ? (me.streak ? me.streak+' in a row!':'Choose an answer') : 'Answer locked in!'
   const progress=Math.round(100*(index+(revealed?1:0))/total)
   const header=top+`<div class="wrap game theme-${theme.id} ${me?.arcade?'arcade-game':''}">
@@ -658,6 +674,7 @@ function game() {
     return
   }
   paint(header+`
+    ${answerBanner(state,shared?.misses?.length)}
     ${revealed&&!shared?turnResult(me):''}
     ${pending?`<div class="pending-turns">${pending} ${pending===1?'player is':'players are'} taking a bonus turn.</div>`:''}
     <section class="panel play-panel">
@@ -668,14 +685,14 @@ function game() {
       </div>
       <h2>${esc(q.text)}</h2>
       <div class="choices">${q.answers.map((a,i)=>{
-        const chosen=me?.answer===i
+        const chosen=shared&&revealed?shared.misses.includes(i):me?.answer===i
         const correct=revealed && accepts(q,i)
         return `<button class="choice answer${i} ${chosen?'chosen':''} ${correct?'right-answer':''} ${revealed&&!correct?chosen?'wrong-answer':'faded':''}"
-          data-do="answer" data-id="${i}" ${canAnswer?'':'disabled'}>
+          data-do="answer" data-id="${i}" ${waiting?'disabled data-wait':canAnswer?'':'disabled'}>
           <span>${correct||chosen ? icon(revealed&&!correct?'close':'check',23):'ABCD'[i]}</span>${esc(a)}</button>`
       }).join('')}</div>
       <div class="row next-row">
-        <strong class="${revealed&&me?(me.earned?'correct':'danger'):''}">${info}</strong>
+        <strong class="${revealed&&me?(missed?'danger':me.earned?'correct':''):''}">${info}</strong>
         ${revealed ? (solo||host ? `<button class="btn purple" data-do="next">${pending?'End Bonus Turns':index+1===total?'See Results':'Next Question'} ${icon('right',19)}</button>`:'<span>Waiting for host…</span>') :
           host&&!shared?'<button class="btn" data-do="reveal">Reveal Answer</button>':''}
       </div>
@@ -685,7 +702,8 @@ function game() {
   window.scrollTo(0,0)
 }
 
-let settings={time:20,shuffle:false}
+const defaultSettings=()=>({time:20,wrongWait:3,shuffle:false})
+let settings=defaultSettings()
 function lobby() {
   const {host, me, title, total, code, invite, players}=state
   const link=invite ? invite+'/?join='+code : ''
@@ -716,6 +734,8 @@ function lobby() {
           <div class="players">${players.map(p=>playerTag(p,host&&p.id!==me?.id?`<button data-do="remove" data-id="${p.id}" aria-label="Remove ${esc(p.name)}">${icon('close',14)}</button>`:'')).join('')||'Waiting for players…'}</div>
           ${host?`<div class="settings">
             <label>Time per question<select id="time">${times.map(t=>`<option value="${t}" ${settings.time===t?'selected':''}>${t?t+' seconds':'No timer'}</option>`).join('')}</select></label>
+            <label>Wrong answer wait<select id="wrong-wait" aria-describedby="wait-help">${waitOptions(settings.time,settings.wrongWait)}</select></label>
+            <p id="wait-help">Only players who answer incorrectly have to wait. The countdown starts when the answer is revealed.</p>
             <label>Shuffle questions<input type="checkbox" id="shuffle" ${settings.shuffle?'checked':''}></label>
             <label>Play as ${esc(user.name)}<input type="checkbox" id="participate" ${me?'checked':''}></label>
             <button class="btn purple wide" data-do="start" ${players.length?'':'disabled'}>${icon('play',17)} Start Game</button>
@@ -740,7 +760,7 @@ const messageFor = err => err.status?err.message:'Can’t connect. Check that th
 function setRoom(data) {
   session={key:data.key,code:data.code}
   sessionStorage.setItem('room',JSON.stringify(session))
-  settings={time:20,shuffle:false}
+  settings=defaultSettings()
   mode='live'
   updateRoom(data)
   schedule()
@@ -752,8 +772,8 @@ function schedule() {
 function updateRoom(data) {
   delete data.key
   const prev=state
-  const old=JSON.stringify({...prev,remaining:null})
-  const fresh=JSON.stringify({...data,remaining:null})
+  const old=JSON.stringify({...prev,remaining:null,waitMs:null})
+  const fresh=JSON.stringify({...data,remaining:null,waitMs:null})
   state=data
   if(old!==fresh) {
     if(data.phase==='lobby') {
@@ -767,7 +787,9 @@ function updateRoom(data) {
         JSON.stringify(data.me.turn)===JSON.stringify(prev.me.turn)) {
       // Preserve the player's current puzzle while others finish their turns.
     } else {
-      if(data.phase==='reveal' && prev?.phase!=='reveal') feedback()
+      if(data.phase==='reveal' && (prev?.phase!=='reveal'||prev.index!==data.index||prev.round!==data.round))feedback()
+      // A fast host can move on between polls before a guest sees the reveal.
+      if(data.phase==='question'&&data.waitMs&&prev?.phase==='question'&&prev.index!==data.index)wrongSound()
       if(data.me?.result&&prev?.me?.turn) bonusSound()
       if(data.phase==='results') beep([392,493,587,784],.14)
       const scroll=window.scrollY
@@ -776,13 +798,18 @@ function updateRoom(data) {
     }
   }
   clearInterval(timer)
-  if(data.remaining!=null) {
-    const end=Date.now()+data.remaining
-    timer=setInterval(()=>{
-      const el=$('#timer')
-      if(el) el.textContent=Math.max(0,Math.ceil((end-Date.now())/1000))
-    },200)
+  const start=performance.now()
+  function tick(){
+    const elapsed=performance.now()-start
+    const el=$('#timer')
+    if(el&&data.remaining!=null){
+      const seconds=String(Math.max(0,Math.ceil((data.remaining-elapsed)/1000)))
+      if(el.textContent!==seconds)el.textContent=seconds
+    }
+    updateWait(app,Math.max(0,Math.ceil(((data.waitMs||0)-elapsed)/1000)))
   }
+  tick()
+  if(data.remaining!=null||data.waitMs)timer=setInterval(tick,100)
 }
 function leaveRoom() {
   clearTimeout(polling)
@@ -882,7 +909,12 @@ dialog.addEventListener('submit',async e=>{
 })
 app.addEventListener('change',event=>{
   const el=event.target
-  if(el.id==='time') settings.time=Number(el.value)
+  if(el.id==='time'){
+    settings.time=Number(el.value)
+    settings.wrongWait=Math.min(settings.wrongWait,maxWrongWait(settings.time))
+    $('#wrong-wait').innerHTML=waitOptions(settings.time,settings.wrongWait)
+  }
+  if(el.id==='wrong-wait')settings.wrongWait=Number(el.value)
   if(el.id==='shuffle') settings.shuffle=el.checked
   if(el.id==='participate') live('participate',user)
 })
@@ -1030,7 +1062,12 @@ document.addEventListener('click',async event=>{
       if(state.me?.answer===null) confirmAction('Reveal now?', 'You haven’t answered yet. Revealing ends this question for everyone.', 'Reveal', ()=>live('reveal'))
       else live('reveal')
       break
-    case 'answer': shared?sharedAction('answer',Number(id)):solo ? answerSolo(Number(id)) : live('answer',{choice:Number(id)});break
+    case 'answer':
+      prepareSound()
+      if(shared)sharedAction('answer',Number(id))
+      else if(solo)answerSolo(Number(id))
+      else live('answer',{choice:Number(id)})
+      break
     case 'next':
       if(state.players.some(p=>p.playing)) {
         const current=state.index,round=state.round

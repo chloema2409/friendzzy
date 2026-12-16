@@ -382,3 +382,35 @@ button.tile:active:enabled{transform:translateY(2px);box-shadow:inset 0 3px #422
   .play-trail .game-readout{font-size:25px}
   .mini-banner h3{overflow-wrap:anywhere}
 }
+
+/* A single steady red cue keeps the solution and controls readable. */
+#app:has(.answer-miss){
+  min-height:100svh;background:radial-gradient(#bf143515 1px,transparent 1.3px) 0 0/18px 18px,
+    linear-gradient(#ff8797,#ffbac1 55%,#ffe3e2)
+}
+#app:has(.answer-miss) .sub-header{background:#ff8797}
+.game:has(.answer-miss) .play-panel{border-color:#9a1939;box-shadow:0 4px #9a1939;background:#fff9f8}
+.answer-miss,.answer-ready{
+  display:flex;align-items:center;justify-content:center;gap:15px;min-height:58px;
+  padding:9px 13px;margin-bottom:16px;border-radius:16px;border:var(--edge);
+  background:#be1941;color:white;box-shadow:0 3px var(--ink)
+}
+.answer-miss strong,.answer-ready strong{
+  display:flex;align-items:center;gap:10px;font:400 26px/1.12 var(--heading)
+}
+.answer-miss strong svg,.answer-ready strong svg{border-radius:50%;background:white;color:#be1941;padding:3px;width:29px;height:29px;stroke-width:3.5}
+.answer-ready{background:#11704d}
+.answer-ready strong svg{color:#11704d}
+.wait-clock{border-radius:12px;font-size:17px;font-weight:950;background:white;color:#a11938;padding:4px 11px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.choice[data-wait]{opacity:.6;filter:saturate(.5);cursor:wait}
+#wait-help{font-size:13px;line-height:1.35;color:#64557a;margin:2px 0 9px}
+.settings select{flex-shrink:0}
+@media(max-width:659px){
+  .answer-miss,.answer-ready{min-height:50px;gap:8px;padding:8px;margin-bottom:13px}
+  .answer-miss strong,.answer-ready strong{font-size:20px;gap:6px}
+  .answer-miss strong svg,.answer-ready strong svg{width:23px;height:23px}
+  .wait-clock{font-size:14px;padding:4px 7px}
+  .game:has(.answer-miss,.answer-ready) .play-panel h2{margin-block:15px}
+  .settings label{font-size:15px}
+  .settings select{font-size:14px;padding-inline:6px}
+}
