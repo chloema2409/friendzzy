@@ -9,7 +9,7 @@ Open [Friendzzy](https://friendzzy.com/) to play online. For a private local net
 - **Solo** shuffles the questions. Check your answers at the end.
 - **Host** opens a room. Leave **Play as** on to join in. Pick a time limit or **No timer**. Keep the host tab open until the game ends.
 - Friends can open the same site on a computer or tablet, select **Join Game** and enter the six digits. An invite link or QR code fills in the code. Each player needs a different nickname.
-- Sharing a computer? Click **…** next to a set title and choose **Pass & Play**. Two to eight players take turns. The answers appear once everyone has played.
+- Sharing a device? Click **…** next to a set title and choose **Pass & Play**. Each of the two to eight players picks a different Pal from the signed-in account’s collection. Tap a player’s Pal to change it before starting. The answers appear once everyone has played. **Play Again** keeps the same Pals.
 - A correct answer earns 100 points, plus 10 per extra correct answer in a streak up to 150. A miss resets the streak. A question ends when everyone answers, time runs out or the host reveals the answer.
 
 ## Game modes

@@ -31,8 +31,66 @@
 .quiz-select{display:block;margin-top:18px;font-weight:900}
 .quiz-select select{margin-top:6px}
 .lobby-title .mode-banner{margin-top:8px}
-#shared .mode-banner{margin-bottom:12px}
-#shared .mode-banner+p{margin-top:8px}
+
+/* Pass & Play */
+dialog:has(#shared){width:min(810px,94%);padding:24px}
+dialog:has(#shared) h2{margin-bottom:12px}
+#shared .mode-banner{max-width:none}
+.seat-hint{font-size:15px;margin:12px 0 6px}
+.seat-layout{display:grid;grid-template-columns:minmax(0,.95fr) minmax(0,1fr);gap:22px}
+.seat-heading,.seat-footer{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.seat-heading{min-height:44px;margin-bottom:3px}
+.seat-heading h3{font-size:22px}
+.seat-heading button{display:flex;align-items:center;gap:4px;color:#6336c3;font-weight:950;min-height:40px;white-space:nowrap}
+#seats,.seat-pals{display:grid;gap:8px;overflow:auto}
+#seats{position:relative;max-height:332px}
+.seat-row{display:flex;gap:6px;align-items:center;padding:7px;border:2px solid #e7e1f3;border-radius:15px}
+.seat-row.picking{border-color:var(--purple);background:#f3efff}
+.seat-number{font:18px var(--heading);color:#695882}
+.picking .seat-number,#pick-for{color:#6336c3}
+.seat-row input[name]{flex:1;width:0;padding:8px 7px;line-height:22px}
+.seat-row [data-seat]{width:134px;display:flex;align-items:center;gap:5px;font-size:14px;font-weight:950;border-radius:10px;min-height:42px}
+.seat-row [data-seat] svg:last-child{margin-left:auto;color:#7342df}
+.unknown-pal{flex:none;width:32px;height:32px;border-radius:50%;background:white;border:2px dashed #986eeb;font:22px/28px var(--heading);color:#7342df}
+.remove-seat{color:#805575;display:grid;place-items:center;min-width:24px;min-height:42px}
+.seat-pals{grid-template-columns:repeat(4,minmax(0,1fr));max-height:322px}
+.seat-pals button{position:relative;display:flex;flex-direction:column;align-items:center;gap:3px;background:#fffcf4;border:2px solid #efe7d3;border-radius:14px;padding:7px 1px 4px;font-size:13px;font-weight:950}
+.seat-pals .pal{width:48px;height:48px}
+.seat-pals span,.seat-row [data-seat] span:last-of-type{max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.seat-pals button:enabled:hover,.seat-pals button[aria-pressed=true]{border-color:var(--purple);background:#f1ebff}
+.seat-pals button:disabled{opacity:1;background:#f5f4f8;border-color:#eae8ef;color:#726b82}
+.seat-pals button:disabled .pal{opacity:.55;filter:grayscale(.6)}
+.pal-badge{position:absolute;right:1px;top:1px;border-radius:12px;padding:1px 5px;min-height:21px;display:grid;place-items:center;background:#63567e;color:white;font-size:12px}
+.pal-badge:empty,#shared .form-error:empty{display:none}
+[aria-pressed=true] .pal-badge{background:#6941c9;padding-inline:3px}
+#shared :is(#seats,.seat-pals) button:focus-visible{outline-offset:-3px}
+.seat-footer{border-top:2px solid #eee9f8;margin-top:18px;padding-top:16px}
+.seat-count{color:#624c86}
+@media(max-width:760px){
+  dialog:has(#shared){width:min(456px,95%);padding:16px 14px 19px}
+  dialog:has(#shared) h2{font-size:28px}
+  .seat-layout{grid-template-columns:minmax(0,1fr);gap:6px}
+  #shared .mode-banner{padding:5px 9px}
+  #shared .mode-banner .mode-art{width:64px;aspect-ratio:1.6}
+  #seats{max-height:174px;gap:6px}
+  .seat-row{padding:4px 6px}
+  .seat-hint{font-size:14px;line-height:1.3;margin:9px 0 2px}
+  .seat-heading{min-height:40px}
+  .seat-heading h3{font-size:20px}
+  .seat-pals{gap:5px;max-height:250px}
+  .seat-pals button{font-size:12px;padding-block:5px 3px}
+  .seat-pals .pal{width:42px;height:42px}
+  .seat-footer{margin-top:12px;padding-top:12px}
+}
+@media(max-width:375px){
+  dialog:has(#shared){max-width:calc(100% - 12px);padding-inline:10px}
+  .seat-row{gap:4px}
+  .seat-row input[name]{padding-inline:4px}
+  .seat-row [data-seat]{width:110px;font-size:13px}
+  .seat-row [data-seat] svg:last-child{display:none}
+  .seat-pals button{font-size:11px;letter-spacing:-.2px}
+  .seat-count{font-size:14px}
+}
 .mode-total,.mode-label{background:#eae0ff;color:#5625b9;border-radius:11px;display:inline-block;font-size:16px;padding:5px 10px;white-space:nowrap}
 .mode-total{font-weight:900;margin-top:12px}
 .arcade-game .play-panel h2{margin:22px auto}

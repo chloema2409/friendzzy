@@ -470,9 +470,6 @@ dialog{max-height:94dvh;overflow-y:auto}
   .hero .balance .coin{display:none}
   .pack-title{font-size:17px}
 }
-#seats label,.extra-seat{display:flex;align-items:center;gap:10px;margin-top:14px}
-#seats label input{margin:0}
-.extra-seat{color:#6841be;font-weight:900}
 .pass .pal{width:100px;height:100px;margin:18px auto}
 .pal{overflow:visible}
 .player-tag .pal,.profile .pal,.track .pal{background:#fff4cf}

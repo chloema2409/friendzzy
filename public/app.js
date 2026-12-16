@@ -5,7 +5,7 @@ import { modeGallery, modeBanner, turnScreen, turnResult } from './mode-ui.js'
 import { avatars, packs, price, packIds, reward, finish, openPack } from './collection.js'
 import { icon, esc, pal, picture, logo, soundButton, avatarList } from './ui.js'
 import qrcode from './vendor/qrcode.mjs'
-import { Rooms } from './rooms.js'
+import { createSharedGame, setupPlayers } from './pass-play.js'
 const hosted=location.protocol==='https:'
 
 const app = document.querySelector('#app')
@@ -389,33 +389,29 @@ let shared
 function setupShared(set,id) {
   showDialog(`<form id="shared">
     ${modeBanner(id)}
-    <p>Pass one device around. Each player picks an answer in turn.</p>
-    <div id="seats"></div>
-    <button type="button" class="extra-seat" data-do="seat">${icon('plus',17)} Add Player</button>
+    <p class="seat-hint">Each player picks a different Pal.</p>
+    <div class="seat-layout">
+      <section>
+        <div class="seat-heading"><h3>Players</h3><button type="button" data-add>${icon('plus',17)} Add Player</button></div>
+        <div id="seats"></div>
+      </section>
+      <section>
+        <div class="seat-heading"><h3 id="pick-for" aria-live="polite"></h3><button type="button" data-clear hidden>Clear</button></div>
+        <div class="seat-pals" role="group" aria-labelledby="pick-for"></div>
+      </section>
+    </div>
     <p class="form-error" role="alert"></p>
-    <button class="btn wide purple">Start Game</button></form>`,'Pass & Play')
-  const form=$('#shared')
-  form.dataset.set=set.id
-  form.dataset.mode=id
-  addSeat(user.name)
-  addSeat(user.name==='Player 2'?'Friend':'Player 2')
+    <div class="seat-footer"><strong class="seat-count" role="status"></strong>
+      <button type="submit" class="btn purple" disabled>${icon('play',16)} Start Game</button></div>
+  </form>`,'Pass & Play')
+  setupPlayers($('#shared'),user.name,wallet.owned,players=>startShared(set,players,id))
+  dialog.scrollTop=0
 }
-function addSeat(name) {
-  const n=$('#seats').children.length
-  if(n>=8) return
-  $('#seats').insertAdjacentHTML('beforeend',`<label>${pal(wallet.owned[(wallet.owned.indexOf(user.avatar)+n)%wallet.owned.length])}
-    <input name="player" maxlength="16" aria-label="Player ${n+1}" required value="${esc(name||'Player '+(n+1))}"></label>`)
-  if(n===7) $('.extra-seat').hidden=true
-}
-function startShared(set,names,gameMode) {
-  const room=new Rooms()
-  const owner=room.handle('host',{set,name:names[0],avatar:user.avatar,gameMode})
-  const seats=[owner,...names.slice(1).map((name,i)=>room.handle('join',{code:owner.code,name,
-    avatar:wallet.owned[(wallet.owned.indexOf(user.avatar)+i+1)%wallet.owned.length]}))]
-  shared={room,set,names,seats,id:uniqueId(),seat:0,gameMode}
+function startShared(set,players,gameMode) {
+  shared={...createSharedGame(set,players,gameMode,wallet.owned),id:uniqueId()}
   dialog.close()
   mode='shared'
-  state=room.handle('start',{...owner,time:0})
+  state=shared.room.handle('start',{...shared.seats[0],time:0})
   pass()
 }
 function pass() {
@@ -757,6 +753,7 @@ async function copyLink(link) {
   }
 }
 dialog.addEventListener('submit',async e=>{
+  if(e.defaultPrevented) return
   e.preventDefault()
   const form=e.target
   const data=new FormData(form)
@@ -765,11 +762,6 @@ dialog.addEventListener('submit',async e=>{
     button.disabled=true
     try {await sync.signOut(data.get('password'))}
     catch(err){form.querySelector('.form-error').textContent=err.message;button.disabled=false}
-    return
-  }
-  if(form.id==='shared') {
-    try {startShared(findSet(form.dataset.set),data.getAll('player').map(s=>s.trim()),form.dataset.mode)}
-    catch(error){form.querySelector('.form-error').textContent=error.message}
     return
   }
   const person={name:data.get('nickname').trim(),avatar:Number(data.get('avatar'))}
@@ -898,7 +890,6 @@ document.addEventListener('click',async event=>{
     case 'copy-link': copyLink(btn.dataset.link); break
     case 'remove': live('remove',{id:Number(id)});break
     case 'start': live('start',settings);break
-    case 'seat': addSeat();break
     case 'ready': game();break
     case 'hide-signal':
       $('.signal-show').hidden=true
@@ -926,7 +917,7 @@ document.addEventListener('click',async event=>{
         })
       } else shared?sharedAction('next'):solo?nextSolo():live('next')
       break
-    case 'again': shared?startShared(shared.set,shared.names,shared.gameMode):solo?newSolo(solo.set,state.gameMode):live('again');break
+    case 'again': shared?startShared(shared.set,shared.players,shared.gameMode):solo?newSolo(solo.set,state.gameMode):live('again');break
     case 'forget': leaveRoom();break
     case 'exit':
       if(shared) {
