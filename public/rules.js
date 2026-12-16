@@ -5,7 +5,8 @@ export const covers = ['Space', 'Jungle', 'Japan', 'Ocean', 'Desert', 'Meadow']
 export const times = [0, 10, 20, 30, 60]
 // Always leave at least five seconds to answer, even if the host advances immediately.
 export const maxWrongWait = time => time ? Math.min(30,time-5) : 30
-export const answeredWrong = player => player?.answer!=null && player.earned===0
+// A correct Cyber Hack answer advances the streak but pays no quiz points.
+export const answeredWrong = player => player?.answer!=null && player.earned===0 && !player.streak
 export function validate(set) {
   if (!set || typeof set.title !== 'string' || !set.title.trim() || set.title.length > 64) return 'Give your set a title.'
   if (!Array.isArray(set.questions) || !set.questions.length || set.questions.length > 100) return 'Add 1 to 100 questions.'

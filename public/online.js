@@ -73,6 +73,9 @@ function checkState(s, expectedCode) {
     ![s.total,s.index,s.round,s.time].every(integer) || !Array.isArray(s.players) ||
     (s.waitMs!=null&&(!Number.isSafeInteger(s.waitMs)||s.waitMs<0||s.waitMs>maxWrongWait(0)*1000))||
     s.players.length>40 || !s.players.every(player) || !s.me || !player(s.me) ||
+    (s.gameMode==='cyber'&&((s.phase!=='lobby'&&s.players.length!==2)||
+      s.players.some(p=>p.creditAction!=null&&(!['bank','hack'].includes(p.creditAction)||
+        !Number.isSafeInteger(p.creditGain)||p.creditGain<0||p.creditGain>100000))))||
     !integer(s.me.earned)|| !integer(s.me.streak) || !validArcade(s.gameMode,s.me) ||
     (s.phase==='vault'&&(s.gameMode!=='cyber'||!Array.isArray(s.waiting)||s.waiting.length>40||
       !s.waiting.every(integer)||(s.waiting.includes(s.me.id)&&!validChoices(s.me.vaultChoices))))||

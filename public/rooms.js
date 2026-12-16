@@ -1,6 +1,6 @@
 import { avatars, times, maxWrongWait, answeredWrong, validate, gameLengths, gameQuestions } from './rules.js'
 import { newCafe, openCafe } from './cafe.js'
-import { lockVault, newVault } from './cyber.js'
+import { lockVault } from './cyber.js'
 import { canPlay } from './library.js'
 import { stepOf } from './arcade.js'
 import { startPlayer, clearAnswer, revealAnswer, publicPlayer, playTurn } from './modes.js'
@@ -12,13 +12,39 @@ function check(ok, message, status = 400) {
 }
 
 function addPlayer(room, key, { name, avatar }) {
+  if(room.gameMode==='cyber')check(room.players.size<2,'Cyber Hack has two players already.')
   check(typeof name === 'string' && name.trim() && name.length <= 16 && Number.isInteger(avatar) && avatars[avatar], 'Choose a name and a pal.')
   check(![...room.players.values()].some(p => p.name.toLowerCase() === name.trim().toLowerCase()), 'That name is taken. Try another one.')
   check(room.players.size < 40, 'This room is full.')
   room.players.set(key, { id: ++room.lastId, name: name.trim(), avatar, ...startPlayer(room.gameMode) })
 }
 
+function resetLobby(room) {
+  room.phase='lobby'
+  delete room.penalty
+  delete room.finalStandings
+  if(room.original) {
+    room.questions=room.original
+    delete room.original
+  }
+  room.questionCount??=gameLengths(room.questions.length)[0]
+  room.round++
+  room.index=-1
+  for(const p of room.players.values()) {
+    clearAnswer(p)
+    Object.assign(p,startPlayer(room.gameMode||'classic'))
+  }
+}
+
+function removePlayer(room,key,now) {
+  if(room.gameMode==='cyber'&&room.phase==='results')
+    room.finalStandings??=snapshot(room,key,now).players
+  room.players.delete(key)
+  if(room.gameMode==='cyber'&&!['lobby','results'].includes(room.phase))resetLobby(room)
+}
+
 function startQuestion(room, now) {
+  for (const p of room.players.values()) clearAnswer(p)
   if(room.gameMode==='cyber'&&[...room.players.values()].some(p=>p.vault.pick===null)) {
     room.phase='vault'
     return
@@ -26,7 +52,6 @@ function startQuestion(room, now) {
   room.phase = 'question'
   room.index++
   room.deadline = room.time ? now + room.time * 1000 : null
-  for (const p of room.players.values()) clearAnswer(p)
 }
 
 function reveal(room, now) {
@@ -50,8 +75,7 @@ function waitRemaining(room,player,now) {
 
 function advanceIfReady(room, now) {
   if(room.phase==='vault') {
-    if(!room.players.size) room.phase='lobby'
-    else if([...room.players.values()].every(p=>p.vault.pick!==null)) startQuestion(room,now)
+    if(room.players.size===2&&[...room.players.values()].every(p=>p.vault.pick!==null)) startQuestion(room,now)
     return
   }
   if (room.phase === 'question' && ((room.deadline && room.deadline <= now) ||
@@ -62,12 +86,15 @@ function advanceIfReady(room, now) {
 function snapshot(room, key, now) {
   const me = room.players.get(key)
   const host = key === room.host
+  const players=[...room.players.values()]
+  const settled=room.gameMode==='cyber'&&room.phase==='reveal'&&!players.some(p=>p.turn)
   const state = {
     host, code: room.code, title: room.title, phase: room.phase, index: room.index,
     gameMode:room.gameMode||'classic',
     time: room.time, total: room.questionCount??room.questions.length, me: me ? publicPlayer(me) : null, round: room.round,
-    players: [...room.players.values()].map(({ id, name, avatar, score, answer, hits, turn, arcade }) =>
-      ({ id, name, avatar, score, hits, answered: answer !== null, playing:!!turn, bonus:arcade?.bonus||0 })).sort((a, b) => b.score - a.score)
+    players: room.finalStandings??players.map(({ id, name, avatar, score, answer, hits, turn, arcade, result }) =>
+      ({ id, name, avatar, score, hits, answered: answer !== null, playing:!!turn, bonus:arcade?.bonus||0,
+        ...(settled&&result?{creditAction:result.action,creditGain:result.bonus}:{}) })).sort((a, b) => b.score - a.score)
   }
   if(room.phase==='vault') {
     if(me?.vault.pick===null) state.me.vaultChoices=[...me.vault.options]
@@ -97,20 +124,8 @@ export class Rooms {
         if(p.turn)p.turn=openCafe(p.arcade.cafe)
       }
     }
-    // A host may refresh a saved game from before Cyber Hack had vaults.
-    // Keep scored questions and restart only an unfinished question after the picks.
-    if(room.gameMode==='cyber'&&[...room.players.values()].some(p=>!p.vault)) {
-      for(const player of room.players.values()) {
-        player.vault=newVault()
-        if(room.phase==='question') clearAnswer(player)
-        if(player.turn?.code) delete player.turn
-      }
-      if(room.phase==='question') {
-        room.phase='vault'
-        room.index--
-        room.deadline=null
-      }
-    }
+    // A saved points game cannot resume as a two-player credit match.
+    if(room.gameMode==='cyber'&&[...room.players.values()].some(p=>!p.vault?.misses))resetLobby(room)
     this.sessions.set(room.code,room)
   }
 
@@ -159,10 +174,7 @@ export class Rooms {
     if (action === 'state') return snapshot(room, key, now)
     if (action === 'leave') {
       if (host) this.sessions.delete(room.code)
-      else {
-        room.players.delete(key)
-        if(room.phase==='vault') advanceIfReady(room,now)
-      }
+      else removePlayer(room,key,now)
       return {}
     }
     check(host || action === 'lock' || action === 'answer' || action === 'bonus', 'Only the host can do that.', 403)
@@ -176,11 +188,11 @@ export class Rooms {
       case 'remove':
         check(room.phase==='lobby'||room.phase==='vault','Wait for the lobby.')
         for (const [k,p] of room.players) if(p.id===data.id&&k!==key&&
-          (room.phase==='lobby'||p.vault.pick===null)) room.players.delete(k)
-        if(room.phase==='vault') advanceIfReady(room,now)
+          (room.phase==='lobby'||p.vault.pick===null)) removePlayer(room,k,now)
         break
       case 'start': {
         check(room.phase === 'lobby' && room.players.size, 'Wait for a player to join.')
+        if(room.gameMode==='cyber')check(room.players.size===2,'Cyber Hack needs exactly two players.')
         check(times.includes(data.time), 'Choose a time limit.')
         const wait=data.wrongWait===undefined?0:data.wrongWait
         check(Number.isInteger(wait)&&wait>=0&&wait<=maxWrongWait(data.time),'Choose a valid wait after a wrong answer.')
@@ -207,7 +219,7 @@ export class Rooms {
       case 'bonus':
         check(room.phase==='reveal' && player?.turn, 'This turn is over.',409)
         check(data.step===stepOf(player.turn),'The turn has moved on.',409)
-        playTurn(room.gameMode,player,data.move)
+        playTurn(room.gameMode,player,data.move,[...room.players.values()])
         break
       case 'reveal':
         check(room.phase === 'question', 'No question to reveal.')
@@ -217,7 +229,7 @@ export class Rooms {
         check(room.phase === 'reveal', 'Finish this question first.')
         for (const p of room.players.values()) {
           if(!p.turn) continue
-          check(data.skip===true,'Wait for the bonus turns to finish.')
+          check(data.skip===true&&room.gameMode!=='cyber','Wait for the bonus turns to finish.')
           delete p.turn
           delete p.secret
         }
@@ -226,19 +238,7 @@ export class Rooms {
         break
       case 'again':
         check(room.phase === 'results', 'Finish this game first.')
-        room.phase = 'lobby'
-        delete room.penalty
-        if(room.original) {
-          room.questions=room.original
-          delete room.original
-        }
-        room.questionCount??=gameLengths(room.questions.length)[0]
-        room.round++
-        room.index = -1
-        for (const p of room.players.values()) {
-          clearAnswer(p)
-          Object.assign(p,startPlayer(room.gameMode||'classic'))
-        }
+        resetLobby(room)
         break
       default: check(false, 'Unknown action.')
     }

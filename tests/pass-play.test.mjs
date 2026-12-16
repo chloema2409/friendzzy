@@ -17,10 +17,10 @@ test('every shared player needs one distinct Pal from the collection',()=>{
   assert.throws(()=>create(...starterIds.slice(0,9)),/2 to 8/)
 })
 
-test('all game modes allow eight different picks including the first starter and an unlocked Pal',()=>{
+test('every shared mode allows its full roster including the first starter and an unlocked Pal',()=>{
   const owned=Object.freeze([...starterIds,owl])
-  const picks=players(owl,7,5,3,11,0,1,6)
   for(const {id} of modes) {
+    const picks=id==='cyber'?players(owl,0):players(owl,7,5,3,11,0,1,6)
     const {room,seats}=createSharedGame(set,picks,id,owned)
     room.handle('start',{...seats[0],time:0})
     assert.deepEqual(seats.map(seat=>{

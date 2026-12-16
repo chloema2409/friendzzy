@@ -2,6 +2,7 @@ import { factoryIncome, factoryLimit, shippingPoints } from './modes.js'
 import { prop } from './mode-art.js'
 import { icon } from './ui.js'
 import { gameLengths, minQuestions } from './rules.js'
+import { startingCredits, payday } from './cyber.js'
 
 // Each numbered guide explains the first move and gives a way to improve.
 const guides={
@@ -10,9 +11,9 @@ const guides={
     'Pick <b>Ship crate</b> for 65 extra points now. You keep your machines. Build early and ship near the end.'
   ],
   cyber:[
-    'Pick one of three game passwords before the quiz starts.',
-    'Each correct answer lets you guess a rival’s password for 120 points. Misses against that rival get crossed out.',
-    'Playing alone? Guess Byte Bot’s pick. Get 30 extra points if the bot misses yours.'
+    'Each player starts with '+startingCredits+' credits. Secretly pick one of three game passwords.',
+    'Answer correctly to choose <b>Get Credits</b> for +'+payday+' or <b>Hack</b> for one guess. A match steals half your rival’s credits, rounded down.',
+    'Misses get crossed out. If your password is guessed, pick a new one. <b>Most credits wins!</b>'
   ],
   drift:[
     'Fly through three rows. Tap the lane ahead or the one on either side.',

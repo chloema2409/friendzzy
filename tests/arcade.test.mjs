@@ -1,8 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { lockVault } from '../public/cyber.js'
 import { Rooms } from '../public/rooms.js'
-import { allModes } from '../public/library.js'
+import { allModes, availableModes } from '../public/library.js'
 import { makeTurn, neighbours, stepOf, words } from '../public/arcade.js'
 import { startPlayer, revealAnswer, playTurn, validArcade } from '../public/modes.js'
 import { turnScreen, turnResult } from '../public/mode-ui.js'
@@ -10,7 +9,6 @@ import { turnScreen, turnResult } from '../public/mode-ui.js'
 const question={text:'Pick a planet',answers:['Mars','Moon'],correct:0}
 const begin=id=>{
   const p=startPlayer(id)
-  if(id==='cyber')lockVault(p,2)
   p.answer=0
   revealAnswer(id,p,question,0)
   return p
@@ -19,8 +17,8 @@ const draw=(id,p)=>turnScreen({gameMode:id,me:p,index:0,total:2})
 const enabled=html=>[...html.matchAll(/<button [^>]*data-do="bonus" data-id="(\d+)"[^>]*>/g)]
   .filter(([tag])=>!tag.includes('disabled')).map(([,move])=>Number(move))
 
-test('every game can finish using its own displayed buttons, with scores awarded once',()=>{
-  for(const {id,soloOnly} of allModes) {
+test('every solo game can finish using its own displayed buttons, with scores awarded once',()=>{
+  for(const {id,soloOnly} of availableModes('solo')) {
     if(id==='classic')continue
     for(let run=0;run<10;run++) {
       const p=begin(id)

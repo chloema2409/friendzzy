@@ -169,6 +169,21 @@ dialog:has(#shared) h2{margin-bottom:12px}
 .play-cyber .mini-banner strong{color:#6efcea}
 .play-cyber .puzzle,.play-cyber .turn-footer,.play-cyber.mini-game{background:#211b43;color:#fff}
 .play-cyber .puzzle p,.play-cyber .turn-footer{color:#cfc3ff}
+.play-cyber .guide-link{color:#9bfff0}
+.mode-card .duo{background:#81fce7}
+.play-cyber .mini-options{max-width:460px;margin-bottom:8px}
+.play-cyber .mini-choice{color:#211b43;background:linear-gradient(#a6ffeb,#60ebd4);box-shadow:0 5px #209689;border:2px solid #c7fff1;font:clamp(20px,4vw,27px)/1.12 var(--heading)}
+.play-cyber .mini-choice:last-child{background:linear-gradient(#ffd5f9,#fa95d1);box-shadow:0 5px #a84d9e;border-color:#ffe6fa}
+.play-cyber .mini-choice small{font:900 clamp(13px,2.5vw,16px)/1.25 Nunito,sans-serif;color:#3e3058}
+.play-cyber .mini-choice:enabled:is(:hover,:focus-visible){filter:brightness(1.08);outline:2px solid white;outline-offset:4px}
+.play-cyber .mini-choice:enabled:active{transform:translateY(4px);box-shadow:none}
+.theme-cyber .score{background:#312855;color:#8dffec;padding:6px 11px;border-radius:12px}
+.credit-recap,.cyber-outcome{background:#312855;color:white;border-radius:16px;padding:12px 16px;margin:0 auto 17px;overflow-wrap:anywhere}
+.credit-recap{display:grid;gap:8px}
+.credit-recap div{display:flex;align-items:center;gap:10px}
+.credit-recap b,.cyber-outcome strong{color:#8dffec}
+.cyber-outcome p{color:white}
+.results .cyber-outcome p{margin:5px 0}
 .vault-page{max-width:650px}
 .vault-page .mini-banner strong{overflow-wrap:anywhere}
 .vault-page .mini-banner .pal{width:27px;height:27px}
@@ -188,6 +203,17 @@ dialog:has(#shared) h2{margin-bottom:12px}
 .vault-wait .player-tag{padding:6px 12px 6px 6px;border-radius:24px;background:#493977;max-width:100%}
 .vault-wait button{padding:4px}
 .puzzle .vault-note{font-size:14px;margin-bottom:12px}
+@media(min-width:561px) and (max-height:820px){
+  .game.theme-cyber:has(.play-cyber){padding-block:15px}
+  .theme-cyber .track{margin-block:16px}
+  .play-cyber .mini-banner .mode-art{width:33%}
+  .play-cyber .puzzle{padding-block:14px 4px}
+  .play-cyber .vault-target{margin-bottom:8px}
+  .play-cyber .puzzle p{margin-bottom:12px}
+  .play-cyber .turn-footer{margin-block:6px 9px}
+  .play-cyber .password-cards{gap:10px;margin-block:10px}
+  .play-cyber .password-card{padding-block:6px}
+}
 @media(max-width:400px){
   .password-card{padding:9px 10px;gap:5px;font-size:17px}
   .password-card span{width:29px;height:29px;border-radius:8px}

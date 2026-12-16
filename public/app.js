@@ -10,8 +10,8 @@ import { refill, shopStart } from './cafe.js'
 import { foodShop } from './cafe-ui.js'
 import { canPlay } from './library.js'
 import { stepOf } from './arcade.js'
-import { lockVault } from './cyber.js'
-import { modeGallery, filterGames, modeBanner, vaultScreen, turnScreen, turnResult } from './mode-ui.js'
+import { credits } from './cyber.js'
+import { modeGallery, filterGames, modeBanner, vaultScreen, turnScreen, turnResult, creditRecap } from './mode-ui.js'
 import { avatars, packs, price, packIds, reward, finish, openPack } from './collection.js'
 import { icon, esc, pal, logo, soundButton, avatarList } from './ui.js'
 import qrcode from './vendor/qrcode.mjs'
@@ -415,7 +415,7 @@ function pickMode(id) {
   selection.id=id
   if(!sets.length)return showGuide(id,'<button class="btn purple wide" data-do="create">Create your first set</button>')
   const {kind,set}=selection
-  const choices=kind?[kind]:modeInfo(id).soloOnly?['solo']:['host','solo','shared']
+  const choices=kind?[kind]:['host','solo','shared'].filter(option=>canPlay(option,id))
   const names={solo:'Play Solo',host:'Host',shared:'Pass & Play'}
   const symbols={solo:'play',host:'host',shared:'people'}
   showGuide(id,`<div class="play-options">
@@ -458,7 +458,7 @@ function setupShared(set,id,count) {
     <div class="seat-footer"><strong class="seat-count" role="status"></strong>
       <button type="submit" class="btn purple" disabled>${icon('play',16)} Start Game</button></div>
   </form>`,'Pass & Play')
-  setupPlayers($('#shared'),user.name,wallet.owned,players=>startShared(set,players,id,count))
+  setupPlayers($('#shared'),user.name,wallet.owned,players=>startShared(set,players,id,count),id)
   dialog.scrollTop=0
 }
 function startShared(set,players,gameMode,count) {
@@ -471,9 +471,12 @@ function startShared(set,players,gameMode,count) {
 function pass() {
   const current=shared.seats[shared.seat]
   state=shared.room.handle('state',current)
+  const prompt=state.phase==='vault'?'Let this player pick in private.':
+    !state.me.turn?'Let this player answer privately.':
+    state.gameMode==='cyber'?'Choose a move in private.':modeInfo(state.gameMode).name+' · Bonus turn'
   paint(bar('exit','My Sets')+`<div class="wrap results-page game"><section class="panel results pass">
     <p>${state.phase==='vault'?'Cyber Hack · Choose a password':'Question '+(state.index+1)+' of '+state.total}</p>${pal(state.me.avatar)}
-    <h2>Pass to ${esc(state.me.name)}</h2><p>${state.phase==='vault'?'Let this player pick in private.':state.me.turn?modeInfo(state.gameMode).name+' · Bonus turn':'Let this player answer privately.'}</p>
+    <h2>Pass to ${esc(state.me.name)}</h2><p>${prompt}</p>
     <button class="btn purple" data-do="ready">I’m Ready ${icon('right')}</button>
     <button class="guide-link" data-do="guide">How to play</button></section></div>`,'Pass & Play')
   window.scrollTo(0,0)
@@ -482,12 +485,12 @@ function sharedAction(action,choice) {
   const {room,seats,seat}=shared
   const current=seats[seat]
   state=room.handle(action,{...current,choice,move:choice,step:stepOf(state.me?.turn),index:state.index,phase:state.phase})
-  if(action==='lock') {
-    shared.seat=state.phase==='vault'?seat+1:0
+  if(state.phase==='vault') {
+    shared.seat=seats.findIndex(s=>state.waiting.includes(s.me.id))
     return pass()
   }
   if(state.phase==='question') {
-    shared.seat=action==='next'?0:seat+1
+    shared.seat=action==='answer'?seat+1:0
     return pass()
   }
   if(action==='bonus') {
@@ -524,10 +527,6 @@ function newSolo(set,gameMode,count) {
   solo={set, questions:gameQuestions(set.questions,count,true), history:[], id:uniqueId()}
   state={title:set.title, gameMode, players:[], phase:'question', index:-1, total:solo.questions.length, time:0,
     me:{...user,...startPlayer(gameMode)}}
-  if(gameMode==='cyber') {
-    state.phase='vault'
-    return game()
-  }
   nextSolo()
 }
 function nextSolo() {
@@ -588,7 +587,7 @@ function wrongSound() {
 }
 function feedback() {
   if(answeredWrong(state.me))wrongSound()
-  else if(state.me?.earned)beep([660,880,1100],.095)
+  else if(state.me?.streak)beep([660,880,1100],.095)
   else beep([440])
 }
 function playerTag(p,extra='') {
@@ -597,18 +596,19 @@ function playerTag(p,extra='') {
 function ranking() {
   return `<ol class="ranking">${state.players.map((p,i,list)=>`
     <li class="${state.me?.id===p.id?'self':''}"><span class="place">${list.findIndex(x=>x.score===p.score)+1}</span>
-     ${playerTag(p)}<b>${p.playing?'Playing…':p.score+' pts'}</b></li>`).join('')}</ol>`
+     ${playerTag(p)}<b>${p.playing?'Playing…':state.gameMode==='cyber'?credits(p.score):p.score+' pts'}</b></li>`).join('')}</ol>`
 }
 function results() {
   const {me,players,total,host}=state
+  const cyber=state.gameMode==='cyber'
   const winners=players.filter(p=>p.score===players[0].score)
   const headline=solo ? (me.hits===total?'Perfect score!':'Game complete!') :
     winners.length===1 ? esc(winners[0].name)+' wins!' : 'It’s a tie!'
   return `<section class="panel results">
     <div class="trophy">${icon('trophy',54)}</div>
     <h2>${headline}</h2>
-    ${me?.arcade?`<div class="mode-total">${modeInfo(state.gameMode).name} · +${me.arcade.bonus} bonus pts</div>`:''}
-    ${me?`<p>${shared?esc(me.name):'You'} got <strong>${me.hits} of ${total}</strong> right and earned <strong>${me.score} points</strong>.</p>`:''}
+    ${cyber?`<div class="mode-total">Cyber Hack · ${credits(players[0].score)}</div>`:me?.arcade?`<div class="mode-total">${modeInfo(state.gameMode).name} · +${me.arcade.bonus} bonus pts</div>`:''}
+    ${me?`<p>${shared?esc(me.name):'You'} got <strong>${me.hits} of ${total}</strong> right and finished with <strong>${cyber?credits(me.score):me.score+' points'}</strong>.</p>`:''}
     ${state.gameMode==='cafe'&&me?.arcade?.cafe?`<p>Customers served <strong>${me.arcade.cafe.served}</strong> · Foods unlocked <strong>${me.arcade.cafe.levels.filter(Boolean).length}</strong></p>`:''}
     ${me?earnings(me):''}
     ${!solo?ranking():''}
@@ -631,7 +631,7 @@ function game() {
   }
   const top = bar('exit',solo||shared?'My Sets':host?'End Game':'Leave')
   if(phase==='vault') {
-    paint(top+vaultScreen(state,!!solo),'Cyber Hack')
+    paint(top+vaultScreen(state),'Cyber Hack')
     window.scrollTo(0,0)
     return
   }
@@ -642,20 +642,21 @@ function game() {
   }
   const revealed=phase==='reveal'
   const theme=modeInfo(state.gameMode||'classic')
+  const cyber=theme.id==='cyber'
   const pending=players.filter(p=>p.playing).length
   const canAnswer=me && me.answer===null && !revealed
   const answered=players.filter(p=>p.answered).length
   const waiting=canAnswer&&state.waitMs>0
   const missed=shared?shared.misses?.length>0:answeredWrong(me)
   const feedbackText = missed ? 'Look for the check mark' : shared ? 'Everyone got it right!' :
-    !me ? 'Answer revealed' : me.earned ? 'Correct! +'+me.earned+' pts' : 'No answer this time'
+    !me ? 'Answer revealed' : !me.streak ? 'No answer this time' : cyber ? 'Correct!' : 'Correct! +'+me.earned+' pts'
   const info= revealed ? feedbackText : !me ? 'Waiting for answers…' : waiting ? 'Get ready…' :
     canAnswer ? (me.streak ? me.streak+' in a row!':'Choose an answer') : 'Answer locked in!'
   const progress=Math.round(100*(index+(revealed?1:0))/total)
   const header=top+`<div class="wrap game theme-${theme.id} ${me?.arcade?'arcade-game':''}">
     <div class="row game-info">
       <div class="game-title">${theme.id!=='classic'?'<strong class="mode-label">'+theme.name+'</strong> ':''}${shared&&(!revealed||me.turn||shared.showPrize)?esc(me.name)+'’s turn':esc(state.title)}</div>
-      ${me?`<span class="score"><img alt="" width="23" src="/star.svg">${me.score} pts</span>`:''}
+      ${me?`<span class="score">${cyber?credits(me.score):'<img alt="" width="23" src="/star.svg">'+me.score+' pts'}</span>`:''}
     </div>
     <div class="track"><div style="width:${progress}%"></div>${pal(me?.avatar??0)}</div>`
   if(revealed&&me?.turn) {
@@ -669,14 +670,20 @@ function game() {
     return
   }
   if(shared?.showPrize) {
-    paint(header+`<section class="panel results">${turnResult(me)}<button class="btn purple" data-do="pass-bonus">${pending?'Next Player':'Show Scores'} ${icon('right')}</button></section></div>`,theme.name)
+    paint(header+`<section class="panel results">${turnResult(me)}${cyber&&pending?'<p>Balances update after both turns.</p>':''}<button class="btn purple" data-do="pass-bonus">${pending?'Next Player':'Show Scores'} ${icon('right')}</button></section></div>`,theme.name)
     window.scrollTo(0,0)
     return
   }
+  const recap=cyber&&!pending?creditRecap(players):shared?'':turnResult(me)
+  const waitingText=cyber?'Waiting for all moves before updating credits.':
+    pending+(pending===1?' player is':' players are')+' taking a bonus turn.'
+  const nextLabel=pending?'End Bonus Turns':index+1===total?'See Results':'Next Question'
+  const nextControl=cyber&&pending?'':solo||host?
+    `<button class="btn purple" data-do="next">${nextLabel} ${icon('right',19)}</button>`:'<span>Waiting for host…</span>'
   paint(header+`
     ${answerBanner(state,shared?.misses?.length)}
-    ${revealed&&!shared?turnResult(me):''}
-    ${pending?`<div class="pending-turns">${pending} ${pending===1?'player is':'players are'} taking a bonus turn.</div>`:''}
+    ${revealed?recap:''}
+    ${pending?`<div class="pending-turns">${waitingText}</div>`:''}
     <section class="panel play-panel">
       <div class="row">
         <strong>Question ${index+1} of ${total}</strong>
@@ -692,8 +699,8 @@ function game() {
           <span>${correct||chosen ? icon(revealed&&!correct?'close':'check',23):'ABCD'[i]}</span>${esc(a)}</button>`
       }).join('')}</div>
       <div class="row next-row">
-        <strong class="${revealed&&me?(missed?'danger':me.earned?'correct':''):''}">${info}</strong>
-        ${revealed ? (solo||host ? `<button class="btn purple" data-do="next">${pending?'End Bonus Turns':index+1===total?'See Results':'Next Question'} ${icon('right',19)}</button>`:'<span>Waiting for host…</span>') :
+        <strong class="${revealed&&me?(missed?'danger':me.streak?'correct':''):''}">${info}</strong>
+        ${revealed ? nextControl :
           host&&!shared?'<button class="btn" data-do="reveal">Reveal Answer</button>':''}
       </div>
     </section>
@@ -706,6 +713,8 @@ const defaultSettings=()=>({time:20,wrongWait:3,shuffle:false})
 let settings=defaultSettings()
 function lobby() {
   const {host, me, title, total, code, invite, players}=state
+  const cyber=state.gameMode==='cyber'
+  const ready=cyber?players.length===2:players.length>0
   const link=invite ? invite+'/?join='+code : ''
   let qr=''
   if (link) {
@@ -730,16 +739,16 @@ function lobby() {
           `<div class="joined">${pal(me.avatar)}<h3>You’re in, ${esc(me.name)}!</h3><p>Waiting for the host to start…</p></div>`}
         </section>
         <section class="panel roster">
-          <h3>Players (${players.length})</h3>
+          <h3>Players (${players.length}${cyber?'/2':''})</h3>
           <div class="players">${players.map(p=>playerTag(p,host&&p.id!==me?.id?`<button data-do="remove" data-id="${p.id}" aria-label="Remove ${esc(p.name)}">${icon('close',14)}</button>`:'')).join('')||'Waiting for players…'}</div>
           ${host?`<div class="settings">
             <label>Time per question<select id="time">${times.map(t=>`<option value="${t}" ${settings.time===t?'selected':''}>${t?t+' seconds':'No timer'}</option>`).join('')}</select></label>
             <label>Wrong answer wait<select id="wrong-wait" aria-describedby="wait-help">${waitOptions(settings.time,settings.wrongWait)}</select></label>
             <p id="wait-help">Only players who answer incorrectly have to wait. The countdown starts when the answer is revealed.</p>
             <label>Shuffle questions<input type="checkbox" id="shuffle" ${settings.shuffle?'checked':''}></label>
-            <label>Play as ${esc(user.name)}<input type="checkbox" id="participate" ${me?'checked':''}></label>
-            <button class="btn purple wide" data-do="start" ${players.length?'':'disabled'}>${icon('play',17)} Start Game</button>
-          </div>`:'<p>Stay on this page. The first question will appear here.</p>'}
+            <label>Play as ${esc(user.name)}<input type="checkbox" id="participate" ${me?'checked':''} ${cyber&&!me&&players.length>=2?'disabled':''}></label>
+            <button class="btn purple wide" data-do="start" ${ready?'':'disabled'}>${icon('play',17)} ${cyber&&!ready?'Waiting for 2 players':'Start Game'}</button>
+          </div>`:`<p>Stay on this page. ${cyber?'You’ll pick your game password here.':'The first question will appear here.'}</p>`}
         </section>
       </div>
     </div>`,'Game Lobby')
@@ -1033,7 +1042,6 @@ document.addEventListener('click',async event=>{
     case 'lock':
       if(state?.phase!=='vault') break
       if(shared) sharedAction('lock',Number(id))
-      else if(solo) {lockVault(state.me,Number(id));nextSolo()}
       else live('lock',{choice:Number(id)})
       break
     case 'hide-signal':

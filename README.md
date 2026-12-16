@@ -14,20 +14,20 @@ Open [Friendzzy](https://friendzzy.com/) to play online. For a private local net
 - Wrong answers turn the screen red and play two beeps. Use the sound button to mute them. In **Pass & Play**, feedback appears on the shared recap after everyone has played.
 - Friends can open the same site on a computer or tablet, select **Join Game** and enter the six digits. An invite link or QR code fills in the code. Each player needs a different nickname.
 - Sharing a device? Click **…** next to a set title and choose **Pass & Play**. Each of the two to eight players picks a different Pal from the signed-in account’s collection. Tap a player’s Pal to change it before starting. The answers appear once everyone has played. **Play Again** keeps the same Pals.
-- A correct answer earns 100 points, plus 10 per extra correct answer in a streak up to 150. A miss resets the streak. A question ends when everyone answers, time runs out or the host reveals the answer.
+- Except in Cyber Hack, a correct answer earns 100 points, plus 10 per extra correct answer in a streak up to 150. A miss resets the streak. A question ends when everyone answers, time runs out or the host reveals the answer.
 
 ## Game modes
 
 Open **Game Modes** beside My Sets, or choose **Solo**, **Host** or **Pass & Play** on a set. The host chooses the mode for the whole room. Each correct answer in a themed game unlocks a bonus turn after everyone answers. The quiz timer pauses during bonus turns. The host can end unfinished turns early. On one shared screen, pass the device to each player who earned a turn.
 
-All modes are unlocked year-round. **Host** and **Pass & Play** offer 24 games. **Solo** offers all 36. Use the filters at the top of the gallery to find a game.
+All 36 modes are unlocked year-round. **Host** and **Pass & Play** offer 24 games, including the two-player Cyber Hack. **Solo** offers 35 games. Use the filters at the top of the gallery to find a game.
 
 | Category | Host, Pass & Play and Solo | Extra games for Solo |
 | --- | --- | --- |
 | Space | Star Drift, Moon Miner, Rocket Rally, Warp Gates | Star Map |
 | Ocean | Fin Frenzy, Treasure Cove, Deep Dive, Reef Rescue | Tide Tactics |
 | Arcade | Snow Stack, Air Mail, Vault Run | Neon Maze, Gem Cascade |
-| Strategy | Dragon Keep, High Voltage, Pal Café, Pal Factory, Orchard Rush, Cyber Hack | Sky Towers, Bloom Burst |
+| Strategy | Dragon Keep, High Voltage, Pal Café, Pal Factory, Orchard Rush | Sky Towers, Bloom Burst |
 | Puzzles | Potion Pop, Dino Dig, Wild Trail, Prism Shift | Word Wing, Tile Shuffle, Mirror Lake, Cake Scales, Colour Lab |
 | Memory | Ghost Lights, Beat Drop | Dream Pairs |
 
@@ -41,7 +41,11 @@ You start with toast and milk. Use the **Shop** to add donuts, pancakes, cupcake
 
 Try **Pal Factory** in practice before you play. **Build** adds one machine, up to four. Each machine gives 20 points on every later bonus turn. **Ship crate** adds 65 points and you keep your machines. Build on your first turn, then ship on your next turn to earn 20 + 65 = 85 bonus points. Practice leaves your score unchanged.
 
-In **Cyber Hack**, everyone taps one of three fictional game passwords before question one. The timer starts after all players choose. Pass & Play lets each person pick in private. Answer correctly to guess a rival’s password for 120 bonus points. The game crosses out previous misses and moves on from vaults you’ve opened. When playing alone or after opening all rivals’ vaults, you play against Byte Bot. You earn 30 extra points if the bot guesses wrong. Play Again deals new choices. Your account password is separate.
+**Cyber Hack** needs exactly two players. Use **Host** or **Pass & Play**. Each player starts with 100 credits and privately picks one of three fictional game passwords. The quiz timer starts once both players have chosen. Your account password is separate.
+
+Each correct answer unlocks one move. Pick **Get Credits** for 50 credits or **Hack** to guess your rival’s game password. A match transfers half their credits to you, rounded down. A miss earns nothing and that guess gets crossed off. Anyone whose password was guessed picks a new one before the next question.
+
+The host waits for all moves. Both players use the balances from the start of that question, so going first gives no advantage. Whoever finishes with the most credits wins. Credits reset each game and are separate from Market coins.
 
 In **Star Drift**, pick a lane on each of three rows to dodge rocks and collect stars. In **Fin Frenzy** and **Snow Stack**, you can time the moving marker yourself or use the steady option for a guaranteed score.
 

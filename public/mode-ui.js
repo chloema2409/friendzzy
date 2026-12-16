@@ -4,6 +4,7 @@ import { modeInfo, rallyPoints, factoryIncome, factoryLimit, shippingPoints, shi
 import { scene, prop } from './mode-art.js'
 import { icon, esc, pal } from './ui.js'
 import { cafeCounter } from './cafe-ui.js'
+import { credits, loot, payday } from './cyber.js'
 
 export function modeGallery(context,kind) {
   const games=availableModes(kind)
@@ -13,7 +14,7 @@ export function modeGallery(context,kind) {
     <div class="game-filters" role="group" aria-label="Filter games">${filters.map((label,i)=>`<button data-do="filter-games" data-id="${label}" aria-pressed="${!i}">${label}${!i?' <b>'+games.length+'</b>':''}</button>`).join('')}</div>
     <div class="mode-grid">${games.map(m=>`<button class="panel mode-card" data-do="pick-mode" data-id="${m.id}" aria-label="${m.name}" ${m.soloOnly?'aria-description="Solo only"':''}>
       ${scene(m.id)}
-      ${m.soloOnly?'<span class="exclusive">Solo only</span>':''}
+      ${m.soloOnly?'<span class="exclusive">Solo only</span>':m.id==='cyber'?'<span class="exclusive duo">2 players</span>':''}
       <span class="mode-caption"><strong>${m.name}</strong><small>${m.description}</small></span>
     </button>`).join('')}</div>
   </section>`
@@ -38,19 +39,20 @@ function passwordCards(options,action,misses=[]) {
     <span>${icon(misses.includes(word)?'close':'lock',20)}</span>${esc(word)}${icon('right',21)}
   </button>`).join('')}</div>`
 }
-export function vaultScreen(s,solo=false) {
+export function vaultScreen(s) {
   const {me,host,players,waiting=[]}=s
-  const choices=solo?me.vault.options:waiting.includes(me?.id)?me.vaultChoices:null
-  const rival=solo||players.length===1?'Byte Bot':'Your rivals'
+  const choices=waiting.includes(me?.id)?me.vaultChoices:null
+  const replacing=s.index>=0
   const pending=players.filter(p=>waiting.includes(p.id))
   return `<div class="wrap game theme-cyber arcade-game vault-page">
     <section class="panel mini-game play-cyber">
       <div class="mini-banner">${scene('cyber')}<div><h3>Cyber Hack</h3>
         <strong>${me?pal(me.avatar)+esc(me.name):'Game host'}</strong></div></div>
       <div class="puzzle">${choices?
-        heading('Choose your password','Tap one to lock your vault. '+rival+' will try to guess it.')+
+        (replacing?heading('Choose a new password','Your rival guessed the last one. Pick a fresh one in private.'):
+          heading('Choose your password','Keep your pick secret. Your rival will try to guess it.'))+
         passwordCards(choices,'lock')+`<p class="vault-note">${icon('lock',15)} For this game only. No typing needed.</p>`:
-        heading(me?'Password locked!':'Players are choosing','The quiz starts when everyone has picked.')+
+        heading(me?'Password locked!':'Players are choosing',replacing?'The next question starts when both vaults are locked.':'The quiz starts when both players have picked.')+
         `<div class="vault-ready" role="status">${players.length-pending.length} of ${players.length} ready</div>
         <div class="vault-wait">${pending.map(p=>`<span class="player-tag">${pal(p.avatar)}${esc(p.name)}
           ${host?`<button data-do="remove" data-id="${p.id}" aria-label="Remove ${esc(p.name)}">${icon('close',18)}</button>`:''}</span>`).join('')}</div>`}
@@ -58,14 +60,32 @@ export function vaultScreen(s,solo=false) {
     </section>
   </div>`
 }
+function cyberPuzzle(t) {
+  const amount=loot(t.credits)
+  const target=`<div class="vault-target">${pal(t.avatar)}<strong>${esc(t.name)} · ${credits(t.credits)}</strong></div>`
+  if(t.step===1)return target+
+    heading('Which password did they pick?','One guess. Get it right to steal '+credits(amount)+'.')+
+    passwordCards(t.options,'bonus',t.misses)
+  return target+heading('Choose your move','Take the guaranteed credits or risk a guess to steal half your rival’s balance.')+
+    row(button(0,prop('chest')+'Get Credits','+'+credits(payday)+' for sure')+
+        button(1,prop('bolt')+'Hack',amount?'Steal '+credits(amount)+' if right':'Too few credits',!amount))
+}
+
+export function creditRecap(players) {
+  const lines=players.filter(p=>p.creditAction).map(p=>{
+    const other=players.find(r=>r.id!==p.id)
+    const amount=credits(p.creditGain)
+    const event=p.creditAction==='bank'?'collected '+amount:
+      p.creditGain?'stole '+amount+' from '+esc(other.name):'guessed wrong. No credits stolen'
+    return `<div>${pal(p.avatar)}<span><b>${esc(p.name)}</b> ${event}.</span></div>`
+  })
+  return lines.length?`<section class="credit-recap" role="status">${lines.join('')}</section>`:''
+}
 const meter=(full,total)=>`<div class="cells">${Array.from({length:total},(_,i)=>`<i class="${i<full?'charged':''}"></i>`).join('')}</div>`
 function puzzle(id,p,last) {
   const t=p.turn, n=p.arcade.meter
   switch(id) {
-    case 'cyber':
-      return `<div class="vault-target">${pal(t.avatar)}<strong>${esc(t.name)}’s vault</strong></div>`+
-        heading('Which password did they pick?',t.bot?'A match earns 120 pts. Keep another 30 if Byte Bot misses yours.':'Pick the right one for 120 points. Wrong guesses get crossed off.')+
-        passwordCards(t.options,'bonus',t.misses)
+    case 'cyber':return cyberPuzzle(t)
     case 'treasure':
       return heading('Choose one chest','The chests hide 25, 75 and 145 points. Which one holds the crown jewel?')+
         row(['Ruby','Emerald','Sapphire'].map((s,i)=>button(i,prop('chest')+s)).join(''))
@@ -107,7 +127,7 @@ export function turnScreen(s) {
   if(id==='cafe')return cafeCounter(s)
   const m=modeInfo(id)
   return `<section class="panel mini-game play-${id}">
-    <div class="mini-banner">${scene(id)}<div><h3>${m.name}</h3><strong>${icon('check',18)} Correct! +${me.earned} pts</strong></div></div>
+    <div class="mini-banner">${scene(id)}<div><h3>${m.name}</h3><strong>${icon('check',18)} Correct!${id==='cyber'?'':' +'+me.earned+' pts'}</strong></div></div>
     <div class="puzzle">${puzzle(id,me,index+1===total)}</div>
     <div class="turn-footer">Question ${index+1} of ${total}${index+1===total?' · Last turn':''} <button class="guide-link" data-do="guide">How to play</button></div>
   </section>`
@@ -115,6 +135,9 @@ export function turnScreen(s) {
 export function turnResult(p) {
   const r=p?.result
   if(!r) return ''
+  if(r.action==='hack'||r.action==='bank')return `<div class="bonus-outcome cyber-outcome" role="status">
+    ${prop(r.action==='bank'?'chest':'bolt')}<div><strong>${r.action==='bank'?'Credits secured!':r.bonus?'Hack successful!':'Access denied'}</strong>
+    <p>${esc(r.message)}</p></div></div>`
   const art=r.fish!=null?pal(r.fish):r.egg!=null?prop(r.hatched?'hatchling':'egg'):''
   const prizes=r.chests?`<div class="opened">${r.chests.map((v,i)=>`<span class="${i===r.pick?'picked':''}">${prop('chest')}${v}</span>`).join('')}</div>`:''
   return `<div class="bonus-outcome" role="status">${art}<div><strong>+${r.bonus} bonus pts</strong><p>${esc(r.message)}</p></div>${prizes}</div>`

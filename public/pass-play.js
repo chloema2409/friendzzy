@@ -7,6 +7,7 @@ const maxPlayers=8
 // Shared games use one collection. Online players have their own collections
 // and can still wear the same Pal as a friend.
 export function createSharedGame(set,players,gameMode,owned,questionCount) {
+  if(gameMode==='cyber'&&players.length!==2)throw new Error('Cyber Hack needs exactly two players.')
   if(players.length<2 || players.length>maxPlayers) throw new Error('Choose 2 to 8 players.')
   const chosen=new Set()
   for(const {avatar} of players) {
@@ -21,7 +22,8 @@ export function createSharedGame(set,players,gameMode,owned,questionCount) {
   return {room,set,players,seats,seat:0,gameMode,questionCount}
 }
 
-export function setupPlayers(form,firstName,owned,onStart) {
+export function setupPlayers(form,firstName,owned,onStart,gameMode) {
+  const limit=gameMode==='cyber'?2:Math.min(maxPlayers,owned.length)
   const players=[{name:firstName,avatar:null}]
   let active=0
   const rows=form.querySelector('#seats')
@@ -70,7 +72,7 @@ export function setupPlayers(form,firstName,owned,onStart) {
     const count=players.filter(p=>p.avatar!==null).length
     form.querySelector('.seat-count').textContent=count+' of '+players.length+' ready'
     start.disabled=count!==players.length
-    add.hidden=players.length>=Math.min(maxPlayers,owned.length)
+    add.hidden=players.length>=limit
     selectSeat(i)
     const current=rows.children[i]
     if(current.offsetTop<rows.scrollTop) rows.scrollTop=current.offsetTop
@@ -79,7 +81,7 @@ export function setupPlayers(form,firstName,owned,onStart) {
   }
 
   function addPlayer(select=players.length) {
-    if(players.length>=Math.min(maxPlayers,owned.length)) return
+    if(players.length>=limit) return
     let n=players.length+1
     while(players.some(p=>p.name.trim().toLowerCase()==='player '+n)) n++
     players.push({name:'Player '+n,avatar:null})

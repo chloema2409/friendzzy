@@ -67,9 +67,8 @@ for(const {id,name} of modes) test(name+' works for both players, guards turns a
   const {h,g,see,send}=room(id)
   assert.equal(see(g).gameMode,id)
   const start=send(h,'start',{time:0})
-  let hostWord
   if(id==='cyber') {
-    hostWord=start.me.vaultChoices[0]
+    assert.equal(start.phase,'vault')
     send(h,'lock',{choice:0})
     send(g,'lock',{choice:1})
   }
@@ -78,9 +77,9 @@ for(const {id,name} of modes) test(name+' works for both players, guards turns a
   assert.equal(see(g).me.turn,undefined)
   const reveal=send(h,'answer',{choice:1})
   assert.equal(reveal.me.turn,undefined)
-  assert.equal(reveal.me.score,0)
+  assert.equal(reveal.me.score,id==='cyber'?100:0)
   assert.throws(()=>send(h,'bonus',{step:0,move:1}),{status:409})
-  assert.equal(see(g).me.earned,100)
+  assert.equal(see(g).me.earned,id==='cyber'?0:100)
   assert.equal(see(g).me.score,100)
   assert.equal(see(g).me.secret,undefined)
   if(id!=='classic') {
@@ -93,14 +92,14 @@ for(const {id,name} of modes) test(name+' works for both players, guards turns a
       const s=see(g)
       assert.ok(validArcade(id,s.me))
       assert.match(turnScreen(s),/mini-game/)
-      const move=id==='cyber'?s.me.turn.options.indexOf(hostWord):best(id,s.me.turn,s.me.arcade.cafe)
+      const move=id==='cyber'?0:best(id,s.me.turn,s.me.arcade.cafe)
       send(g,'bonus',{step:i,move})
       assert.throws(()=>send(g,'bonus',{step:i,move}),{status:409})
     }
     const p=see(g).me
     assert.ok(validArcade(id,p))
     assert.ok(p.result.bonus>0)
-    assert.ok(turnResult(p).includes('bonus pts'))
+    assert.ok(turnResult(p).includes(id==='cyber'?'credits':'bonus pts'))
     assert.equal(p.score,100+p.result.bonus)
     assert.throws(()=>send(g,'bonus',{step:0,move:1}),{status:409})
     assert.equal(see(h).players[0].score,p.score)
@@ -110,6 +109,10 @@ for(const {id,name} of modes) test(name+' works for both players, guards turns a
   send(h,'answer',{choice:0})
   send(g,'answer',{choice:0})
   assert.throws(()=>send(g,'next',{skip:true}),{status:403})
+  if(id==='cyber') {
+    assert.throws(()=>send(h,'next',{skip:true}),/Wait/)
+    for(const seat of [h,g])send(seat,'bonus',{step:0,move:0})
+  }
   let end=send(h,'next',{skip:true})
   assert.equal(end.total,10)
   for(let i=2;i<10;i++){
@@ -122,7 +125,7 @@ for(const {id,name} of modes) test(name+' works for both players, guards turns a
   assert.ok(!end.players.some(p=>p.playing))
   send(h,'again')
   for(const p of [h,g]){
-    assert.equal(see(p).me.score,0)
+    assert.equal(see(p).me.score,id==='cyber'?100:0)
     assert.equal(see(p).me.arcade?.bonus||0,0)
     assert.equal(see(p).me.result,undefined)
   }
@@ -199,7 +202,6 @@ test('unknown modes and invalid peer puzzle values are refused',()=>{
   assert.throws(()=>room('unknown'),/Choose a game mode/)
   assert.equal(validArcade('bad',{}),false)
   const p=startPlayer('cyber')
-  answer('cyber',p)
-  p.turn.options[0]='invalid'
+  p.turn={step:1,name:'Pat',avatar:1,credits:100,options:['invalid','Lowkey','NoCap'],misses:[]}
   assert.equal(validArcade('cyber',p),false)
 })

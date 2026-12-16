@@ -1,7 +1,7 @@
 // The room owner (or the solo game) generates each turn and awards all points.
 import {points, shuffle, accepts} from './rules.js'
 
-import { newVault, vaultTurn, resolveVault, validVaultTurn } from './cyber.js'
+import { newVault, vaultTurn, resolveVault, validVaultTurn, startingCredits } from './cyber.js'
 import { makeTurn, playArcade, validBoard } from './arcade.js'
 import { newCafe, openCafe, playCafe, validCafe } from './cafe.js'
 import { modeInfo } from './library.js'
@@ -11,7 +11,7 @@ const random=n=>Math.floor(crypto.getRandomValues(new Uint32Array(1))[0]*n/42949
 const check=ok=>{if(!ok) throw Object.assign(new Error('Choose an available move.'),{status:400})}
 
 export function startPlayer(id) {
-  return {score:0,hits:0,answer:null,earned:0,streak:0,
+  return {score:id==='cyber'?startingCredits:0,hits:0,answer:null,earned:0,streak:0,
     ...(id==='cyber'?{vault:newVault()}:{}),
     ...(id==='classic'?{}:{arcade:{meter:id==='rally'?1:id==='keep'?2:0,bonus:0,wins:0,
       ...(id==='cafe'?{cafe:newCafe()}:{})}})}
@@ -30,7 +30,7 @@ export function publicPlayer(p) {
 
 function challenge(id,p,index,players) {
   switch(id) {
-    case 'cyber':return vaultTurn(p,players,index)
+    case 'cyber':return vaultTurn(p,players)
     case 'cafe':return openCafe(p.arcade.cafe)
     case 'treasure':
       p.secret=shuffle([25,75,145])
@@ -51,7 +51,8 @@ export function revealAnswer(id,p,question,index,players=[]) {
     return
   }
   p.hits++
-  p.earned=points(++p.streak)
+  p.streak++
+  p.earned=id==='cyber'?0:points(p.streak)
   p.score+=p.earned
   if(id && id!=='classic') p.turn=challenge(id,p,index,players)
 }
@@ -63,7 +64,7 @@ export const shippingPoints=machines=>factoryIncome(machines)+65
 export const shieldChoices=[{name:'Fortify',gain:2,prize:55},{name:'Patrol',gain:1,prize:85},{name:'Collect',gain:0,prize:130}]
 // Hidden prizes and answers stay on the host.
 // Players submit a selection, never a score.
-export function playTurn(id,p,move) {
+export function playTurn(id,p,move,players=[]) {
   const t=p.turn, a=p.arcade
   check(t && a && Number.isInteger(move) && move>=0)
   const win=(bonus,message,extra={})=>{
@@ -75,9 +76,7 @@ export function playTurn(id,p,move) {
     delete p.secret
   }
   switch(id) {
-    case 'cyber':
-      resolveVault(p,move,win)
-      break
+    case 'cyber':return resolveVault(p,move,players)
     case 'cafe':return playCafe(p,move,win)
     case 'treasure':
       check(move<3)
@@ -146,6 +145,7 @@ export function validArcade(id,p) {
     (r.chests&&(!Array.isArray(r.chests)||r.chests.length!==3||!r.chests.every(v=>int(v,200))))||
     (r.fish!=null&&!int(r.fish,35)))) return false
   if(id==='cafe'&&!validCafe(a.cafe,t))return false
+  if(id==='cyber'&&r&&!['bank','hack'].includes(r.action))return false
   if(!t) return true
   if(typeof t!=='object'||r) return false
   switch(id){

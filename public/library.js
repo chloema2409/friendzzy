@@ -1,6 +1,6 @@
 // The order here is also the order in the game picker.
 const library=[
-  ['cyber','Cyber Hack','Pick a password and guess your rivals’ picks.','Strategy'],
+  ['cyber','Cyber Hack','Two players. Collect credits or steal them with a password guess.','Strategy'],
   ['drift','Star Drift','Dodge asteroids and steer through star fields.','Space'],
   ['fish','Fin Frenzy','Reel in a prize catch at just the right time.','Ocean'],
   ['cafe','Pal Café','Serve customers and grow your menu.','Strategy'],
@@ -43,5 +43,6 @@ const entry=soloOnly=>([id,name,description,category])=>({id,name,description,ca
 export const modes=library.map(entry(false))
 export const allModes=[...modes,...extras.map(entry(true))]
 export const modeInfo=id=>allModes.find(m=>m.id===id)
-export const availableModes=kind=>kind==='host'||kind==='shared'?modes:allModes
+const soloModes=allModes.filter(m=>m.id!=='cyber')
+export const availableModes=kind=>kind==='host'||kind==='shared'?modes:kind==='solo'?soloModes:allModes
 export const canPlay=(kind,id)=>availableModes(kind).some(m=>m.id===id)
