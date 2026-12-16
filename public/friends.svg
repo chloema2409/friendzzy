@@ -1,9 +1,20 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 740 404" fill="none">
-  <title>The QuizPals reading club</title>
+  <title>QuizPals reading club with Marmalade the cat, Elephant and Panda</title>
   <defs>
     <linearGradient id="fur" x2="0" y2="1"><stop stop-color="#ffcf61"/><stop offset=".72" stop-color="#ffae43"/><stop offset="1" stop-color="#ff853d"/></linearGradient>
     <linearGradient id="blue" x2=".25" y2="1"><stop stop-color="#b4edff"/><stop offset=".7" stop-color="#85cfff"/><stop offset="1" stop-color="#589ae9"/></linearGradient>
-    <linearGradient id="feathers" x2=".34" y2="1"><stop stop-color="#585897"/><stop offset=".8" stop-color="#39356c"/><stop offset="1" stop-color="#2c275e"/></linearGradient>
+    <linearGradient id="panda-ink" x2=".25" y2="1"><stop stop-color="#51496d"/><stop offset=".6" stop-color="#353149"/><stop offset="1" stop-color="#28243c"/></linearGradient>
+    <linearGradient id="panda-fur" x2=".1" y2="1"><stop stop-color="#fff"/><stop offset=".7" stop-color="#fffcf5"/><stop offset="1" stop-color="#e1dbf0"/></linearGradient>
+    <g id="panda-ear">
+      <circle r="34" fill="url(#panda-ink)" stroke="#302340" stroke-width="6.5"/>
+      <path d="M-22-8Q-19-20-5-23" stroke="#79728c" stroke-width="6" stroke-linecap="round"/>
+    </g>
+    <g id="panda-pads" fill="#ff9dad">
+      <path d="M-13 9C-13 3-7 0 0-1C8 0 14 5 13 11C12 18 6 14 0 14C-6 14-13 18-13 9Z"/>
+      <ellipse cx="-13" cy="-6" rx="4.5" ry="6" transform="rotate(-25 -13 -6)"/>
+      <ellipse cy="-12" rx="5" ry="6.5"/>
+      <ellipse cx="13" cy="-6" rx="4.5" ry="6" transform="rotate(25 13 -6)"/>
+    </g>
     <linearGradient id="book" x2="1" y2=".25"><stop stop-color="#b385ff"/><stop offset=".5" stop-color="#7843d4"/><stop offset=".57" stop-color="#9155fa"/><stop offset="1" stop-color="#b687ff"/></linearGradient>
     <g id="eye">
       <ellipse ry="20" rx="15.5" fill="#281d43"/>
@@ -54,21 +65,33 @@
     <path d="M55 282Q62 304 86 282M153 255l19 1m-22 15l18 3" stroke-width="4"/>
   </g>
 
-  <!-- Penguin -->
-  <g transform="rotate(7 568 239)" stroke="#312344" stroke-width="6.5" stroke-linejoin="round" stroke-linecap="round">
-    <path d="M629 222C688 164 724 200 694 249Q675 284 638 282Z" fill="url(#feathers)"/>
-    <path d="M673 211Q694 194 698 212" stroke="#8380c1" stroke-width="7"/>
-    <path d="M486 234C429 103 686 65 666 245C665 309 647 354 568 356Q478 357 486 234Z" fill="url(#feathers)"/>
-    <path d="M575 163C547 132 489 165 495 221C499 249 517 250 507 285C493 362 647 368 640 285C638 256 654 245 654 214C654 159 600 133 575 163Z" fill="#fffcf1" stroke="none"/>
-    <path d="M547 223Q573 203 599 223Q589 243 573 244Q558 242 547 223Z" fill="#ffab29" stroke-width="5"/>
-    <path d="M553 224Q574 232 593 223" stroke-width="3.5"/>
-    <path d="M528 335Q513 331 504 344C474 370 542 388 558 359Q564 345 550 340Q546 328 528 335ZM620 331Q635 327 646 344Q667 370 620 370C576 370 585 337 601 337Q606 324 620 331Z" fill="#ffb32d"/>
-    <path d="M494 242Q478 237 461 257Q432 314 493 296Q514 286 514 267" fill="url(#feathers)"/>
+  <!-- Panda sits beside the book with one paw raised. -->
+  <g stroke="#302340" stroke-width="6.5" stroke-linejoin="round" stroke-linecap="round" fill="url(#panda-ink)">
+    <path d="M629 278Q671 277 684 239C695 208 737 220 733 252Q722 315 642 330Z"/>
+    <path d="M521 260C472 313 509 370 584 370C658 370 688 317 646 255Z"/>
+    <path d="M532 332C533 274 638 277 640 331C639 353 616 367 586 367Q542 367 532 332Z" fill="url(#panda-fur)" stroke="none"/>
+    <ellipse cx="535" cy="341" rx="29" ry="35" transform="rotate(-22 535 341)"/>
+    <ellipse cx="638" cy="341" rx="29" ry="35" transform="rotate(22 638 341)"/>
   </g>
-  <use href="#eye" transform="translate(537 201) rotate(6) scale(.85)"/>
-  <use href="#eye" transform="translate(621 211) rotate(6) scale(.85)"/>
-  <use href="#blush" transform="translate(523 222) rotate(6) scale(.85)"/>
-  <use href="#blush" transform="translate(630 234) rotate(6) scale(.85)"/>
+  <use href="#panda-pads" transform="translate(709 249) rotate(22) scale(.94)"/>
+  <use href="#panda-pads" transform="translate(535 343) rotate(-22)"/>
+  <use href="#panda-pads" transform="translate(638 343) rotate(22)"/>
+  <g transform="rotate(5 587 213)">
+    <use href="#panda-ear" x="516" y="153"/>
+    <use href="#panda-ear" x="659" y="153"/>
+    <path d="M484 213C489 154 534 124 587 124C644 124 687 159 691 214C699 272 652 299 586 299C520 299 475 269 484 213Z"
+      fill="url(#panda-fur)" stroke="#302340" stroke-width="6.5"/>
+    <g fill="url(#panda-ink)">
+      <ellipse cx="542" cy="214" rx="25" ry="33" transform="rotate(34 542 214)"/>
+      <ellipse cx="632" cy="214" rx="25" ry="33" transform="rotate(-34 632 214)"/>
+    </g>
+    <use href="#eye" transform="translate(547 213) scale(.84)"/>
+    <use href="#eye" transform="translate(627 213) scale(.84)"/>
+    <use href="#blush" transform="translate(525 250) scale(.85)"/>
+    <use href="#blush" transform="translate(649 250) scale(.85)"/>
+    <path d="M575 230C574 224 600 224 599 230Q599 235 587 240Q576 236 575 230Z" fill="#302340"/>
+    <path d="M587 237V244M569 245Q576 255 587 244Q598 255 605 245" stroke="#302340" stroke-width="4.5" stroke-linecap="round"/>
+  </g>
 
   <!-- Marmalade -->
   <g stroke="#362142" stroke-width="7" stroke-linejoin="round" stroke-linecap="round">

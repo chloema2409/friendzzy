@@ -51,7 +51,7 @@ export async function enter() {
   const ready=new Promise(resolve=>{resolveLogin=resolve})
   const old=previousGame()
   const mark='<h1 class="wordmark" aria-label="QuizPals"><img alt="" src="/star.svg"><span>Quiz<em>Pals</em></span></h1>'
-  const picture='<img class="friends" src="/friends.svg" alt="Marmalade the cat reading a quiz book with Elephant and Penguin">'
+  const picture='<img class="friends" src="/friends.svg" alt="Marmalade the cat reading a quiz book with Elephant and Panda">'
   const scene=document.createElement('section')
   scene.className='entry'
   app.replaceChildren(scene)
