@@ -567,3 +567,43 @@ dialog:has(#crop-photo){width:min(560px,94%);padding:23px}
   .photo-search{padding-left:5px}
   .photo-search input::placeholder{font-size:12px}
 }
+
+/* Market rewards */
+.redeem-button{font-size:16px;min-height:41px;padding:6px 14px 9px;gap:7px}
+.market>.row{gap:12px}
+.market .tabs{margin-left:auto}
+dialog:has(#redeem,.code-prize) h2{padding-right:18px}
+.code-hint{display:flex;align-items:center;gap:12px;background:#f1e8ff;border-radius:16px;padding:15px 15px 15px 10px;margin-bottom:18px}
+.gift-art{width:31%;max-width:100px}
+.code-hint>div{flex:1;min-width:0}
+.code-hint p{color:#58378c;line-height:1.35;font-size:16px;font-weight:800}
+.sample-word{display:inline-block;margin-top:9px;border-radius:10px;background:#fff;border:2px dashed #986ad1;padding:5px 14px;font-size:21px;color:#5321a7;font-weight:1000;letter-spacing:1.5px;line-height:1.2;overflow-wrap:anywhere;max-width:100%;user-select:all}
+.code-field{position:relative;margin-top:6px}
+#reward-word{display:block;width:100%;padding:12px 48px 12px 13px;border:2px solid #c7bfda;border-radius:12px;line-height:1.3;background:white;color:var(--ink);font-size:18px;font-weight:850}
+#reward-word:focus{border-color:var(--purple);outline:3px solid #efe8ff}
+.code-field .plain{position:absolute;right:7px;top:50%;transform:translateY(-50%);color:#664990}
+#redeem .form-error:empty{display:none}
+.code-prize{text-align:center}
+.prize-burst{display:grid;place-items:center;height:123px;border-radius:16px;margin-bottom:14px;background:repeating-conic-gradient(#fff5be 0deg 12deg,#ffdf72 12deg 24deg)}
+.prize-burst .coin{transform:scale(4) rotate(10deg)}
+.code-prize strong{font:400 34px/1.25 var(--heading);color:#7138cf}
+.code-prize p{font-size:17px}
+@media(prefers-reduced-motion:no-preference){
+  .prize-burst .coin{animation:coin-pop .46s cubic-bezier(.2,.96,.5,1.45)}
+  @keyframes coin-pop{from{transform:scale(.6) rotate(-65deg)}}
+}
+@media(max-width:800px){
+  .market>.row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:14px 5px}
+  .market .tabs{grid-column:1/-1;grid-row:2;margin:0}
+  .market .tabs button{flex:1}
+  .redeem-button{font-size:14px;padding-inline:9px;gap:5px}
+  .market>.row>h2{font-size:clamp(23px,7vw,34px)}
+}
+@media(max-width:390px){
+  .redeem-button{font-size:13px;padding-inline:7px}
+  .code-hint{gap:8px;padding:12px 9px}
+  .code-hint p{font-size:15px}
+  .code-prize+.actions{gap:8px}
+  .code-prize+.actions .btn{font-size:15px}
+  dialog:has(#redeem,.code-prize) h2{font-size:27px}
+}

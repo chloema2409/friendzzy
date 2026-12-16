@@ -4,6 +4,7 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { accountService } from '../lib/accounts.js'
+import { rewardBook, codeDigest } from '../lib/rewards.js'
 import { localStore } from '../lib/local-store.js'
 import { starterSets } from '../public/sets.js'
 import { freshWallet } from '../public/collection.js'
@@ -12,10 +13,10 @@ import { covers } from '../public/rules.js'
 import { coverForSet, coverPicker } from '../public/photos.js'
 
 const credentials={username:'TestPal',password:'test-only value'}
-function setup(t) {
+function setup(t,env={}) {
   const path=mkdtempSync(join(tmpdir(),'quiz-test-'))
   t.after(()=>rmSync(path,{recursive:true,force:true}))
-  const accounts=accountService(localStore(path))
+  const accounts=accountService(localStore(path),true,rewardBook(env))
   return (action,fields={},cookie,origin='https://friendzzy.com')=>accounts.request({
     method:'POST',headers:{host:'friendzzy.com',origin,'x-quizpals':'1','content-type':'application/json',cookie},
     ip:'127.0.0.1',body:{action,...fields}
@@ -32,7 +33,7 @@ test('signed-out players cannot save and credentials never appear in game data',
   const created=await request('create',credentials)
   assert.equal(created.status,200)
   assert.match(created.cookie,/^__Host-quizpals=.*HttpOnly; SameSite=Lax; Max-Age=604800; Secure$/)
-  assert.deepEqual(Object.keys(created.body).sort(),['progress','revision','username'])
+  assert.deepEqual(Object.keys(created.body).sort(),['exampleCode','progress','revision','username'])
   const lower={...credentials,username:'testpal'}
   assert.equal((await request('create',lower)).status,409)
   assert.equal((await request('login',{...lower,password:'wrong value'})).status,401)
@@ -113,4 +114,82 @@ test('private cover photos round-trip, bad replacements leave the last save inta
   set.cover=4
   assert.equal((await request('save',loaded,cookie)).status,200)
   assert.deepEqual((await request('load',{},cookie)).body.progress.sets[0],set)
+})
+
+test('each word pays once per player, even after an ordinary save or a second login',async t=>{
+  const hidden='test-only-word'
+  const request=setup(t,{QUIZPALS_STARTER_WORD:'TestExample',QUIZPALS_BONUS_HASHES:codeDigest(hidden)})
+  const first=await request('create',credentials)
+  const cookie=token(first)
+  const load=async()=> (await request('load',{},cookie)).body
+  const redeem=(code,revision)=>request('redeem',{username:credentials.username,revision,code},cookie)
+  const {revision}=first.body
+  assert.equal(first.body.exampleCode,'TestExample')
+  assert.equal((await request('redeem',{code:hidden,revision})).status,401)
+  assert.equal((await redeem('wrong',revision)).status,400)
+  assert.deepEqual(await load(),first.body)
+  const small=await redeem('  testexample  ',revision)
+  assert.equal(small.body.amount,2)
+  assert.equal(small.body.coins,27)
+  const snapshot=await load()
+  assert.equal(snapshot.exampleCode,null)
+  assert.equal((await redeem('testEXAMPLE',snapshot.revision)).status,400)
+  assert.equal((await redeem(hidden,revision)).status,409)
+  const big=await redeem('TEST ONLY WORD',snapshot.revision)
+  assert.equal(big.body.amount,60)
+  assert.equal(big.body.coins,87)
+  const saved=await load()
+  assert.equal(saved.progress.wallet.coins,87)
+  assert.ok(!JSON.stringify([saved,big]).includes(hidden))
+  assert.ok(!JSON.stringify([saved,big]).includes(codeDigest(hidden)))
+  saved.progress.sound=false
+  saved.progress.claimed=[]
+  assert.equal((await request('save',{...saved,claimed:[]},cookie)).status,200)
+  const second=await request('login',credentials)
+  assert.equal(second.body.exampleCode,null)
+  assert.equal(second.body.progress.wallet.coins,87)
+  assert.equal((await request('redeem',{...second.body,code:hidden},token(second))).status,400)
+  const other=await request('create',{...credentials,username:'ThirdPal'})
+  assert.equal(other.body.exampleCode,'TestExample')
+  assert.equal((await request('redeem',{...other.body,code:hidden},token(other))).body.coins,85)
+})
+
+test('private player codes can be bound to the login and cannot be claimed twice in a race',async t=>{
+  const word='test-secret'
+  const request=setup(t,{QUIZPALS_PRIVATE_PRIZE:codeDigest(word,credentials.username.toLowerCase())})
+  const one=await request('create',credentials)
+  const other=await request('create',{...credentials,username:'OtherPal'})
+  const redeem=player=>request('redeem',{...player.body,code:word},token(player))
+  assert.equal((await redeem(other)).status,400)
+  const attempts=await Promise.all([redeem(one),redeem(one)])
+  assert.deepEqual(attempts.map(r=>r.status).sort(),[200,409])
+  const after=(await request('load',{},token(one))).body
+  assert.equal(after.progress.wallet.coins,85)
+  assert.equal((await request('redeem',{...after,code:word},token(one))).status,400)
+  assert.equal((await request('load',{},token(other))).body.progress.wallet.coins,25)
+})
+
+test('invalid codes do not match missing settings, and word guesses have a separate limit',async t=>{
+  const book=rewardBook({})
+  for(const input of [null,{},undefined,'   ','-','a'.repeat(65),'abc'])assert.equal(book.lookup(input,'player'),null)
+  const request=setup(t)
+  const one=await request('create',credentials)
+  const submit=code=>request('redeem',{...one.body,code},token(one))
+  for(let i=0;i<30;i++)assert.equal((await submit('wrong')).status,400)
+  assert.equal((await submit('another')).status,429)
+  assert.equal((await request('login',credentials)).status,200)
+})
+
+test('only one account can win the private prize, even when two players try together',async t=>{
+  const code='private-test-fixture'
+  const request=setup(t,{QUIZPALS_PRIVATE_PRIZE:codeDigest(code)})
+  const players=[await request('create',credentials),await request('create',{...credentials,username:'OtherPal'})]
+  const submit=p=>request('redeem',{...p.body,code},token(p))
+  const result=await Promise.all(players.map(submit))
+  assert.deepEqual(result.map(r=>r.status).sort(),[200,400])
+  const winner=players[result.findIndex(r=>r.status===200)]
+  const loser=players[result.findIndex(r=>r.status===400)]
+  assert.equal((await request('load',{},token(winner))).body.progress.wallet.coins,85)
+  assert.equal((await request('load',{},token(loser))).body.progress.wallet.coins,25)
+  assert.equal((await submit(loser)).status,400)
 })

@@ -1,4 +1,5 @@
 import { enter, saver } from './accounts.js'
+import { showCodes } from './redeem.js'
 import { coverForSet, coverPicker, setupCovers } from './photos.js'
 import { setSizeError } from './photo-rules.js'
 import { times, validate, shuffle, accepts, correctIds } from './rules.js'
@@ -115,11 +116,12 @@ function market(collection=false) {
         <div class="row"><span>${owned}/6 Pals</span><b>${owned===6?icon('check')+' Complete':coin+price(pack)}</b></div>
       </button>`
     }).join('')}</div>`
-  paint(bar('back-home','My Sets',`<div class="control wallet">${coin} ${wallet.coins} coins</div>`)+`
+  paint(bar('back-home','My Sets',`<div class="control wallet">${coin} <span id="market-coins">${wallet.coins} coins</span></div>`)+`
     <section class="wrap market">
       <div class="row"><h2>Pal Market</h2><div class="tabs">
       <button class="btn ${collection?'':'purple'}" data-do="market">Packs</button>
-      <button class="btn ${collection?'purple':''}" data-do="collection">My Pals · ${wallet.owned.length}/${avatars.length}</button></div></div>
+      <button class="btn ${collection?'purple':''}" data-do="collection">My Pals · ${wallet.owned.length}/${avatars.length}</button></div>
+      <button class="btn yellow redeem-button" data-do="redeem">${icon('gift')} Redeem Codes</button></div>
       <p>${collection?'Pick a Pal to use as your profile picture.':'Open a pack or a Mystery Book for one new Pal. Earn 10 coins per game, plus 2 for every correct answer.'}</p>
       ${list}
     </section>`,'Pal Market')
@@ -836,6 +838,15 @@ document.addEventListener('click',async event=>{
       break
     case 'close': dialog.close(); break
     case 'market': market();break
+    case 'redeem':
+      showCodes(dialog,showDialog,account,async code=>{
+        const result=await sync.redeem(code)
+        wallet.coins=result.coins
+        $('#market-coins').textContent=wallet.coins+' coins'
+        beep([523,659,784,1046],.10)
+        return result
+      })
+      break
     case 'collection': dialog.close();market(true);break
     case 'back-home': home();break
     case 'pack': packDetails(Number(id));break

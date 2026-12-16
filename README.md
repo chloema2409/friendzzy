@@ -42,9 +42,11 @@ Each new player starts with 12 Pals and 25 play coins. A completed game earns 10
 
 Open **Market** to choose from 12 packs and two Mystery Books. Each unlocks one new Pal from that collection with equal chances and no repeats. Standard packs and books cost 20 coins. Seasonal packs cost 25 or 15 during their event month. Christmas is in December, St. Patrick’s Day is in March, and Spooky Season is in October. Choose a new profile picture from **My Pals** or the profile button.
 
+In **Market → Redeem Codes**, type the first example to get 2 coins. Guess other words to earn 60 coins each. Each word pays once per account. Spaces, dashes and capital letters are optional. Only use game codes here. Never type your password in this box.
+
 ## Privacy and hosting
 
-The website saves your username, nickname, sets, preferences, coins and Pals to a private Vercel Blob store. It stores a salted password hash and hashes of session tokens. Sign in on another device to continue playing. To avoid conflicting changes, finish saving on one device before playing on another. Your username starts as your nickname. You can change the nickname in your profile before joining a room. Never include private information in your profile or questions.
+The website saves your username, nickname, sets, preferences, coins, redeemed code identifiers and Pals to a private Vercel Blob store. It stores a salted password hash and hashes of session tokens. Sign in on another device to continue playing. To avoid conflicting changes, finish saving on one device before playing on another. Your username starts as your nickname. You can change the nickname in your profile before joining a room. Never include private information in your profile or questions.
 
 Sign-in lasts up to seven days in a browser. On a shared computer, open the profile picture and select **Log Out** when finished. **Delete account** requires your password and permanently removes the account and its saved progress. Any older browser-only data stays on that browser. There is no public set directory.
 
@@ -57,3 +59,7 @@ The local HTTP version has separate accounts stored on the host Mac in `~/.quizp
 Run `node --test` for account, game and collection tests. For local testing, set `QUIZPALS_BIND=127.0.0.1` to disable LAN access and `QUIZPALS_DATA_DIR` to override the account folder. Vercel serves `public/` and runs `api/account.js` after tests pass. Connect a private Vercel Blob store to supply the server-only `BLOB_READ_WRITE_TOKEN` environment variable. Production and previews use separate path prefixes. The account service limits each save to 2 MB and uses revisions to prevent concurrent progress overwrites.
 
 The site uses browser-native JavaScript and scalable SVG illustrations. The fonts Lilita One and Nunito use the SIL Open Font License in `public/fonts/`. The QR encoder is qrcode-generator 2.0.4 by Kazuhiko Arase. The online game uses PeerJS 1.5.5. Both libraries have MIT licenses in `public/vendor/`.
+
+## Configuring prizes
+
+The account server reads an optional `QUIZPALS_STARTER_WORD` (default `DINO`). Only this example is displayed. Set `QUIZPALS_BONUS_HASHES` to a comma-separated list of hashes from `codeDigest(word)` in `lib/rewards.js`. Each word awards 60 coins per account. A separate optional `QUIZPALS_PRIVATE_PRIZE` accepts one hash, limited to its first account. Use `codeDigest(word, username)` to require a specific QuizPals login as well. Keep the hashes in server-only environment variables and the actual words out of the repository. After environment changes, deploy a new build. The local game reads its own environment.

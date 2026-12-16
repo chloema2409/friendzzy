@@ -153,9 +153,9 @@ export async function enter() {
 }
 
 export function saver(account) {
-  let queued, writing, stale=false
+  let queued, writing, redeeming=false, stale=false
   const username=account.username
-  const pending=e=>{if(queued||writing){e.preventDefault();e.returnValue=true}}
+  const pending=e=>{if(queued||writing||redeeming){e.preventDefault();e.returnValue=true}}
   window.addEventListener('beforeunload',pending)
   function flush() {
     if(writing) return writing
@@ -187,6 +187,17 @@ export function saver(account) {
     save(progress) {
       queued=structuredClone(progress)
       return flush()
+    },
+    async redeem(code) {
+      if(redeeming)throw new Error('Checking your code…')
+      redeeming=true
+      try {
+        if(!await flush())throw new Error('Finish saving your progress before redeeming a code.')
+        const result=await request('redeem',{username,revision:account.revision,code})
+        account.revision=result.revision
+        account.exampleCode=null
+        return result
+      } finally { redeeming=false }
     },
     async signOut(password) {
       if(!await flush()) throw new Error('Finish saving your progress before leaving.')
