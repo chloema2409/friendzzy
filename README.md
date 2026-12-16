@@ -7,6 +7,7 @@ Open [Friendzzy](https://friendzzy.com/) to play online. For a private local net
 - Choose **Create Account** or **Log In**. Pick a made-up username and a unique password. Keep both safe. There is no email or password recovery. If this browser has earlier QuizPals progress, you can bring it into a new account at sign-up. Only select this option if that progress belongs to you.
 - **Create Set** saves up to 100 questions per set in your account. Add two to four answers and tick every answer that earns credit. Each player picks one. Click the title or picture to edit a set. The three sample sets are editable examples.
 - In **Cover**, pick a built-in picture, drag in a photo or choose **Upload Photo** (up to 20 MB). To find a picture online, type a search and click **Search** to open Google Images in a new tab. Choose **Copy Image**, return to your set and press ⌘V or Ctrl+V, or tap **Paste Image**. Drag and zoom or pick **Fit whole photo**, then **Use Photo** and **Save Set**. Only a resized copy is saved to your account. Covers stay out of hosted rooms.
+- Pick a mode to see **How to play** and choose your **Game length**. Every game has at least 10 questions. You’ll see the whole set before any repeats. Repeated questions have shuffled answer choices. You can choose a longer game of up to 100 questions. Your saved set stays the same.
 - **Solo** shuffles the questions. Check your answers at the end.
 - **Host** opens a room. Leave **Play as** on to join in. Pick a time limit or **No timer**. Keep the host tab open until the game ends.
 - Friends can open the same site on a computer or tablet, select **Join Game** and enter the six digits. An invite link or QR code fills in the code. Each player needs a different nickname.
@@ -29,6 +30,10 @@ All modes are unlocked year-round. **Host** and **Pass & Play** offer 24 games. 
 | Memory | Ghost Lights, Beat Drop | Dream Pairs |
 
 **Classic** is always available under **All** and skips the bonus game. **Solo only** shows just the 12 extra games.
+
+Each mode has a three-step guide. Friends joining a game can read it in the lobby. Tap **How to play** to read it again during a bonus turn or while passing the device.
+
+Try **Pal Factory** in practice before you play. **Build** adds one machine, up to four. Each machine gives 20 points on every later bonus turn. **Ship crate** adds 65 points and you keep your machines. Build on your first turn, then ship on your next turn to earn 20 + 65 = 85 bonus points. Practice leaves your score unchanged.
 
 In **Cyber Hack**, everyone taps one of three fictional game passwords before question one. The timer starts after all players choose. Pass & Play lets each person pick in private. Answer correctly to guess a rival’s password for 120 bonus points. The game crosses out previous misses and moves on from vaults you’ve opened. When playing alone or after opening all rivals’ vaults, you play against Byte Bot. You earn 30 extra points if the bot guesses wrong. Play Again deals new choices. Your account password is separate.
 

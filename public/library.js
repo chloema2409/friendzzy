@@ -17,7 +17,7 @@ const library=[
   ['dig','Dino Dig','Follow the clues to uncover a dino egg.','Puzzles'],
   ['volt','High Voltage','Guess higher or lower. Bank your energy.','Strategy'],
   ['reef','Reef Rescue','Find the sea creature with no twin.','Ocean'],
-  ['factory','Pal Factory','Build machines or collect their profits.','Strategy'],
+  ['factory','Pal Factory','Build machines and ship crates for points.','Strategy'],
   ['mail','Air Mail','Sort a rush of packages into matching ports.','Arcade'],
   ['orchard','Orchard Rush','Grow an orchard and sell on sunny days.','Strategy'],
   ['trail','Wild Trail','Trace the ranger’s directions to find a Pal.','Puzzles'],

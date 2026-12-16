@@ -1,4 +1,4 @@
-import { avatars, times, validate, shuffle } from './rules.js'
+import { avatars, times, validate, gameLengths, gameQuestions } from './rules.js'
 import { lockVault, newVault } from './cyber.js'
 import { canPlay } from './library.js'
 import { stepOf } from './arcade.js'
@@ -52,7 +52,7 @@ function snapshot(room, key, now) {
   const state = {
     host, code: room.code, title: room.title, phase: room.phase, index: room.index,
     gameMode:room.gameMode||'classic',
-    time: room.time, total: room.questions.length, me: me ? publicPlayer(me) : null, round: room.round,
+    time: room.time, total: room.questionCount??room.questions.length, me: me ? publicPlayer(me) : null, round: room.round,
     players: [...room.players.values()].map(({ id, name, avatar, score, answer, hits, turn, arcade }) =>
       ({ id, name, avatar, score, hits, answered: answer !== null, playing:!!turn, bonus:arcade?.bonus||0 })).sort((a, b) => b.score - a.score)
   }
@@ -74,6 +74,7 @@ export class Rooms {
 
   restore(room) {
     room.players=new Map(room.players)
+    if(room.phase==='lobby')room.questionCount??=gameLengths(room.questions.length)[0]
     // A host may refresh a saved game from before Cyber Hack had vaults.
     // Keep scored questions and restart only an unfinished question after the picks.
     if(room.gameMode==='cyber'&&[...room.players.values()].some(p=>!p.vault)) {
@@ -108,8 +109,11 @@ export class Rooms {
       const key = token()
       const gameMode=data.gameMode??'classic'
       check(canPlay('host',gameMode),'Choose a game mode.')
+      const lengths=gameLengths(data.set.questions.length)
+      const {questionCount=lengths[0]}=data
+      check(lengths.includes(questionCount),'Choose a game length.')
       const room = {
-        code, gameMode, host: key, title: data.set.title, questions: data.set.questions, players: new Map(),
+        code, gameMode, questionCount, host: key, title: data.set.title, questions: data.set.questions, players: new Map(),
         phase: 'lobby', index: -1, lastHost: now, activity: now, time: 20, lastId: 0, round: 1
       }
       addPlayer(room, key, data)
@@ -157,7 +161,9 @@ export class Rooms {
         check(room.phase === 'lobby' && room.players.size, 'Wait for a player to join.')
         check(times.includes(data.time), 'Choose a time limit.')
         room.time = data.time
-        if (data.shuffle) room.questions = shuffle(room.questions)
+        room.original??=room.questions
+        room.questionCount??=gameLengths(room.original.length)[0]
+        room.questions=gameQuestions(room.original,room.questionCount,data.shuffle)
         startQuestion(room, now)
         break
       case 'lock':
@@ -194,6 +200,11 @@ export class Rooms {
       case 'again':
         check(room.phase === 'results', 'Finish this game first.')
         room.phase = 'lobby'
+        if(room.original) {
+          room.questions=room.original
+          delete room.original
+        }
+        room.questionCount??=gameLengths(room.questions.length)[0]
         room.round++
         room.index = -1
         for (const p of room.players.values()) {

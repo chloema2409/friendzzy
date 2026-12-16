@@ -6,7 +6,7 @@ const maxPlayers=8
 
 // Shared games use one collection. Online players have their own collections
 // and can still wear the same Pal as a friend.
-export function createSharedGame(set,players,gameMode,owned) {
+export function createSharedGame(set,players,gameMode,owned,questionCount) {
   if(players.length<2 || players.length>maxPlayers) throw new Error('Choose 2 to 8 players.')
   const chosen=new Set()
   for(const {avatar} of players) {
@@ -16,9 +16,9 @@ export function createSharedGame(set,players,gameMode,owned) {
     chosen.add(avatar)
   }
   const room=new Rooms()
-  const owner=room.handle('host',{set,gameMode,name:players[0].name,avatar:players[0].avatar})
+  const owner=room.handle('host',{set,gameMode,questionCount,name:players[0].name,avatar:players[0].avatar})
   const seats=[owner,...players.slice(1).map(({name,avatar})=>room.handle('join',{code:owner.code,name,avatar}))]
-  return {room,set,players,seats,seat:0,gameMode}
+  return {room,set,players,seats,seat:0,gameMode,questionCount}
 }
 
 export function setupPlayers(form,firstName,owned,onStart) {

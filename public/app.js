@@ -2,8 +2,9 @@ import { enter, saver } from './accounts.js'
 import { showCodes } from './redeem.js'
 import { coverForSet, coverPicker, setupCovers } from './photos.js'
 import { setSizeError } from './photo-rules.js'
-import { times, validate, shuffle, accepts, correctIds } from './rules.js'
+import { times, validate, gameQuestions, gameLengths, accepts, correctIds } from './rules.js'
 import { modeInfo, startPlayer, clearAnswer, revealAnswer, playTurn } from './modes.js'
+import { instructions, factoryDemo, setupPractice, lengthOptions, lengthNote } from './how-to.js'
 import { canPlay } from './library.js'
 import { stepOf } from './arcade.js'
 import { lockVault } from './cyber.js'
@@ -365,47 +366,77 @@ function chooseMode(kind,set) {
   window.scrollTo(0,0)
 }
 async function launchGame(kind,set,id,btn) {
-  if(!set||!canPlay(kind,id)) return
-  if(kind==='solo') {dialog.close();return newSolo(set,id)}
-  if(kind==='shared') return setupShared(set,id)
-  if(kind!=='host'||selection.starting) return
+  if(!set||!canPlay(kind,id)||selection.starting) return
+  const count=Number($('#game-length').value)
+  if(!gameLengths(set.questions.length).includes(count))return
+  if(kind==='solo') {dialog.close();return newSolo(set,id,count)}
+  if(kind==='shared') return setupShared(set,id,count)
+  if(kind!=='host') return
   const current=selection
   current.starting=true
-  btn.disabled=true
-  const label=btn.querySelector('.mode-caption strong')||btn
-  const original=label.innerHTML
-  label.textContent='Opening room…'
+  const controls=dialog.querySelectorAll('select, [data-do=launch]')
+  for(const control of controls)control.disabled=true
+  const original=btn.innerHTML
+  btn.textContent='Opening room…'
   try {
-    const room=await post('host',{set:{title:set.title,questions:set.questions},...user,gameMode:id})
-    if(mode!=='gallery'||selection!==current||(!current.kind&&!dialog.open)) {
+    const room=await post('host',{set:{title:set.title,questions:set.questions},questionCount:count,...user,gameMode:id})
+    if(mode!=='gallery'||selection!==current||!dialog.open||!btn.isConnected) {
       await post('leave',{key:room.key,code:room.code})
       return
     }
     dialog.close()
     setRoom(room)
   } catch(err) {notice(messageFor(err))}
-  finally {current.starting=false;btn.disabled=false;label.innerHTML=original}
+  finally {
+    current.starting=false
+    for(const control of controls)control.disabled=false
+    btn.innerHTML=original
+  }
 }
-function pickMode(id,btn) {
-  if(selection.starting||!modeInfo(id))return
-  if(selection.kind) return launchGame(selection.kind,selection.set,id,btn)
+function showGuide(id,options='') {
+  showDialog(`<div class="play-guide">
+    ${modeBanner(id)}
+    ${instructions(id)}
+    ${id==='factory'?factoryDemo():''}
+    ${options||'<button class="btn purple wide" data-do="close">Got it</button>'}
+  </div>`,'How to play')
+  if(id==='factory')setupPractice(dialog.querySelector('.factory-demo'))
+  dialog.scrollTop=0
+}
+function pickMode(id) {
+  if(selection.starting||!canPlay(selection.kind,id))return
   selection.id=id
-  const soloOnly=modeInfo(id).soloOnly
-  showDialog(`${modeBanner(id)}
-    ${sets.length?`<label class="quiz-select">Quiz set<select id="play-set">${sets.map(s=>`<option value="${esc(s.id)}">${esc(s.title)}</option>`).join('')}</select></label>
-    ${soloOnly?`<button class="btn purple wide" data-do="launch" data-id="solo">${icon('play',16)} Play Solo</button>`:`
-    <div class="actions"><button class="btn purple" data-do="launch" data-id="host">${icon('host')} Host</button>
-      <button class="btn lilac" data-do="launch" data-id="solo">${icon('play',16)} Solo</button></div>
-    <button class="btn wide" data-do="launch" data-id="shared">${icon('people')} Pass & Play</button>`}`:
-    '<button class="btn purple wide" data-do="create">Create your first set</button>'}`,'How to play')
+  if(!sets.length)return showGuide(id,'<button class="btn purple wide" data-do="create">Create your first set</button>')
+  const {kind,set}=selection
+  const choices=kind?[kind]:modeInfo(id).soloOnly?['solo']:['host','solo','shared']
+  const names={solo:'Play Solo',host:'Host',shared:'Pass & Play'}
+  const symbols={solo:'play',host:'host',shared:'people'}
+  showGuide(id,`<div class="play-options">
+    <label>Quiz set<select id="play-set">${sets.map(s=>`<option value="${esc(s.id)}" ${s===set?'selected':''}>${esc(s.title)}</option>`).join('')}</select></label>
+    <label>Game length<select id="game-length" aria-describedby="length-note"></select></label>
+  </div>
+  <p id="length-note" aria-live="polite"></p>
+  <div class="play-actions">${choices.map((action,i)=>`<button class="btn ${i===0?'purple':i===1?'lilac':''}" data-do="launch" data-id="${action}">${icon(symbols[action],18)} ${names[action]}</button>`).join('')}</div>`)
+  const quiz=$('#play-set'),length=$('#game-length'),note=$('#length-note')
+  const size=()=>findSet(quiz.value).questions.length
+  const describe=()=>{note.textContent=lengthNote(size(),Number(length.value))}
+  function updateLengths() {
+    const previous=Number(length.value)
+    length.innerHTML=lengthOptions(size())
+    if(gameLengths(size()).includes(previous))length.value=String(previous)
+    describe()
+  }
+  quiz.onchange=updateLengths
+  length.onchange=describe
+  updateLengths()
 }
 
 // Pass & Play keeps all players on one screen and hides the answer until everyone has played.
 let shared
-function setupShared(set,id) {
+function setupShared(set,id,count) {
   showDialog(`<form id="shared">
     ${modeBanner(id)}
-    <p class="seat-hint">Each player picks a different Pal.</p>
+    <p class="seat-hint">${countLabel(count)} · Each player picks a different Pal.</p>
     <div class="seat-layout">
       <section>
         <div class="seat-heading"><h3>Players</h3><button type="button" data-add>${icon('plus',17)} Add Player</button></div>
@@ -420,11 +451,11 @@ function setupShared(set,id) {
     <div class="seat-footer"><strong class="seat-count" role="status"></strong>
       <button type="submit" class="btn purple" disabled>${icon('play',16)} Start Game</button></div>
   </form>`,'Pass & Play')
-  setupPlayers($('#shared'),user.name,wallet.owned,players=>startShared(set,players,id))
+  setupPlayers($('#shared'),user.name,wallet.owned,players=>startShared(set,players,id,count))
   dialog.scrollTop=0
 }
-function startShared(set,players,gameMode) {
-  shared={...createSharedGame(set,players,gameMode,wallet.owned),id:uniqueId()}
+function startShared(set,players,gameMode,count) {
+  shared={...createSharedGame(set,players,gameMode,wallet.owned,count),id:uniqueId()}
   dialog.close()
   mode='shared'
   state=shared.room.handle('start',{...shared.seats[0],time:0})
@@ -436,7 +467,8 @@ function pass() {
   paint(bar('exit','My Sets')+`<div class="wrap results-page game"><section class="panel results pass">
     <p>${state.phase==='vault'?'Cyber Hack · Choose a password':'Question '+(state.index+1)+' of '+state.total}</p>${pal(state.me.avatar)}
     <h2>Pass to ${esc(state.me.name)}</h2><p>${state.phase==='vault'?'Let this player pick in private.':state.me.turn?modeInfo(state.gameMode).name+' · Bonus turn':'Let this player answer privately.'}</p>
-    <button class="btn purple" data-do="ready">I’m Ready ${icon('right')}</button></section></div>`,'Pass & Play')
+    <button class="btn purple" data-do="ready">I’m Ready ${icon('right')}</button>
+    <button class="guide-link" data-do="guide">How to play</button></section></div>`,'Pass & Play')
   window.scrollTo(0,0)
 }
 function sharedAction(action,choice) {
@@ -474,10 +506,10 @@ function sharedSummary() {
 }
 
 // The local solo game and live rooms share the same question and results screens.
-function newSolo(set,gameMode) {
+function newSolo(set,gameMode,count) {
   mode='solo'
-  solo={set, questions:shuffle(set.questions), history:[], id:uniqueId()}
-  state={title:set.title, gameMode, players:[], phase:'question', index:-1, total:set.questions.length, time:0,
+  solo={set, questions:gameQuestions(set.questions,count,true), history:[], id:uniqueId()}
+  state={title:set.title, gameMode, players:[], phase:'question', index:-1, total:solo.questions.length, time:0,
     me:{...user,...startPlayer(gameMode)}}
   if(gameMode==='cyber') {
     state.phase='vault'
@@ -557,6 +589,7 @@ function results() {
   </section>`
 }
 function game() {
+  if(dialog.open&&dialog.querySelector('.play-guide'))dialog.close()
   const {me,question:q,index,total,phase,players,host,time}=state
   const top = bar('exit',solo||shared?'My Sets':host?'End Game':'Leave')
   if(phase==='vault') {
@@ -637,7 +670,8 @@ function lobby() {
   }
   paint(bar('exit',host?'Close Room':'Leave')+`
     <div class="wrap lobby">
-      <div class="lobby-title"><h2>${esc(title)}</h2><span>${countLabel(total)}</span>${modeBanner(state.gameMode)}</div>
+      <div class="lobby-title"><h2>${esc(title)}</h2><span>${countLabel(total)}</span>${modeBanner(state.gameMode)}
+        ${host?'<button class="guide-link" data-do="guide">How to play</button>':`<section class="guest-guide"><h3>How to play</h3>${instructions(state.gameMode||'classic')}</section>`}</div>
       <div class="lobby-grid">
         <section class="panel room">
           <h3>Game code</h3>
@@ -929,7 +963,8 @@ document.addEventListener('click',async event=>{
     case 'modes': chooseMode();break
     case 'host': case 'solo': case 'shared': chooseMode(action,set);break
     case 'filter-games': filterGames(app,id);break
-    case 'pick-mode': await pickMode(id,btn);break
+    case 'pick-mode': pickMode(id);break
+    case 'guide': showGuide(state.gameMode||'classic');break
     case 'launch': await launchGame(id,findSet($('#play-set').value),selection.id,btn);break
     case 'copy-link': copyLink(btn.dataset.link); break
     case 'remove': live('remove',{id:Number(id)});break
@@ -973,7 +1008,7 @@ document.addEventListener('click',async event=>{
         })
       } else shared?sharedAction('next'):solo?nextSolo():live('next')
       break
-    case 'again': shared?startShared(shared.set,shared.players,shared.gameMode):solo?newSolo(solo.set,state.gameMode):live('again');break
+    case 'again': shared?startShared(shared.set,shared.players,shared.gameMode,shared.questionCount):solo?newSolo(solo.set,state.gameMode,state.total):live('again');break
     case 'forget': leaveRoom();break
     case 'exit':
       if(shared) {

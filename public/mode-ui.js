@@ -1,6 +1,6 @@
 import { availableModes } from './library.js'
 import { arcadePuzzle } from './arcade-ui.js'
-import { modeInfo, tipPrize, rallyPoints, factoryIncome, shieldChoices } from './modes.js'
+import { modeInfo, tipPrize, rallyPoints, factoryIncome, factoryLimit, shippingPoints, shieldChoices } from './modes.js'
 import { scene, prop } from './mode-art.js'
 import { icon, esc, pal } from './ui.js'
 import { avatars } from './collection.js'
@@ -60,7 +60,7 @@ export function vaultScreen(s,solo=false) {
   </div>`
 }
 const meter=(full,total)=>`<div class="cells">${Array.from({length:total},(_,i)=>`<i class="${i<full?'charged':''}"></i>`).join('')}</div>`
-function puzzle(id,p) {
+function puzzle(id,p,last) {
   const t=p.turn, n=p.arcade.meter
   switch(id) {
     case 'cyber':
@@ -83,10 +83,15 @@ function puzzle(id,p) {
       return heading('Reel in a catch!','Tap when the marker hits gold for 135 pts or green for 80. A steady catch always earns 55.')+
         `<div class="cast" style="--target:${t.center}%"><i></i><em></em><b id="bobber"></b></div>
         <div class="catch-actions"><button class="btn purple" data-do="reel">Reel in!</button>${button(101,'Steady catch')}</div>`
-    case 'factory':
-      return heading('Run the factory','Each machine makes 20 points every bonus turn, starting next turn.')+
-        `<div class="machine">${prop('gear')}<div>Production · +${factoryIncome(n)} pts${meter(n,4)}</div></div>
-        ${row(button(0,'Build',n===4?'Factory full':'+1 machine',n===4)+button(1,'Ship crate','+65 pts'))}`
+    case 'factory': {
+      const full=n===factoryLimit
+      const tip=last?'Last question! Ship a crate to collect 65 extra points now.':
+        full?'Your factory is full. Ship a crate and keep all four machines.':
+        'Build for 20 more points on each later bonus turn, or ship for 65 extra points now.'
+      return heading('Run the factory',tip)+
+        `<div class="machine">${prop('gear')}<div>${n}/${factoryLimit} machines · +${factoryIncome(n)} pts now${meter(n,factoryLimit)}</div></div>
+        ${row(button(0,'Build',full?'Factory full':'+'+factoryIncome(n)+' now · +1 machine',full)+button(1,'Ship crate','+'+shippingPoints(n)+' pts now'))}`
+    }
     case 'dig': {
       const dug=t.digs.length
       return heading('Find the dino egg','Hot is one step away, warm is two, cold is farther. Count across and down.')+
@@ -108,8 +113,8 @@ export function turnScreen(s) {
   const m=modeInfo(id)
   return `<section class="panel mini-game play-${id}">
     <div class="mini-banner">${scene(id)}<div><h3>${m.name}</h3><strong>${icon('check',18)} Correct! +${me.earned} pts</strong></div></div>
-    <div class="puzzle">${puzzle(id,me)}</div>
-    <div class="turn-footer">Question ${index+1} of ${total}${index+1===total?' · Last turn':''}</div>
+    <div class="puzzle">${puzzle(id,me,index+1===total)}</div>
+    <div class="turn-footer">Question ${index+1} of ${total}${index+1===total?' · Last turn':''} <button class="guide-link" data-do="guide">How to play</button></div>
   </section>`
 }
 export function turnResult(p) {

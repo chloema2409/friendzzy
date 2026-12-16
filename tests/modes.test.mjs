@@ -106,7 +106,13 @@ for(const {id,name} of modes) test(name+' works for both players, guards turns a
   send(h,'answer',{choice:0})
   send(g,'answer',{choice:0})
   assert.throws(()=>send(g,'next',{skip:true}),{status:403})
-  const end=send(h,'next',{skip:true})
+  let end=send(h,'next',{skip:true})
+  assert.equal(end.total,10)
+  for(let i=2;i<10;i++){
+    assert.equal(end.index,i)
+    send(h,'reveal')
+    end=send(h,'next')
+  }
   assert.equal(end.phase,'results')
   assert.equal(end.me.turn,undefined)
   assert.ok(!end.players.some(p=>p.playing))

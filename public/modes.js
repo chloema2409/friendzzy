@@ -61,7 +61,9 @@ export function revealAnswer(id,p,question,index,players=[]) {
 }
 
 export const rallyPoints=(fuel,comet)=>65*fuel+(comet?35:0)
+export const factoryLimit=4
 export const factoryIncome=machines=>20*machines
+export const shippingPoints=machines=>factoryIncome(machines)+65
 export const shieldChoices=[{name:'Fortify',gain:2,prize:55},{name:'Patrol',gain:1,prize:85},{name:'Collect',gain:0,prize:130}]
 export const tipPrize=chain=>75+Math.min(chain,5)*10
 // Hidden prizes and answers stay on the host.
@@ -115,10 +117,10 @@ export function playTurn(id,p,move) {
       check(move<=1)
       const income=factoryIncome(a.meter)
       if(move===0) {
-        check(a.meter<4)
+        check(a.meter<factoryLimit)
         a.meter++
-        win(income,'New machine! Your factory now makes '+factoryIncome(a.meter)+' pts per turn.')
-      } else win(income+65,'Shipped a crate for 65 pts plus '+income+' production points!')
+        win(income,'Machine built! Your next bonus turn starts with '+factoryIncome(a.meter)+' points.')
+      } else win(shippingPoints(a.meter),'You shipped a crate! '+income+' from machines + 65 for shipping.')
       break
     }
     case 'dig': {

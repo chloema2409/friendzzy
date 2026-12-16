@@ -79,6 +79,11 @@ for(const shared of [false,true]) test((shared?'Pass & Play':'Host')+' guesses t
     }
     send(host,'next')
   }
+  assert.equal(see(host).total,10)
+  for(let i=3;i<10;i++) {
+    send(host,'reveal')
+    send(host,'next')
+  }
   send(host,'again')
   const replay=send(host,'start',{time:0})
   assert.equal(replay.phase,'vault')

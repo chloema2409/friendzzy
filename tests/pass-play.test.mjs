@@ -45,7 +45,13 @@ test('choices follow the player through bonus turns, a change of rank and Play A
   assert.ok(reveal.me.turn)
   assert.equal(reveal.me.avatar,0)
   act(second,'bonus',{step:0,move:1})
-  const results=act(first,'next')
+  let results=act(first,'next')
+  assert.equal(results.total,10)
+  for(let i=1;i<10;i++){
+    assert.equal(results.index,i)
+    act(first,'reveal')
+    results=act(first,'next')
+  }
   assert.equal(results.phase,'results')
   assert.deepEqual(results.players.map(({name,avatar})=>({name,avatar})),[picks[1],picks[0]])
   const replay=createSharedGame(set,game.players,game.gameMode,owned)

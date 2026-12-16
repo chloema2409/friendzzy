@@ -27,3 +27,31 @@ export function shuffle(array) {
   }
   return copy
 }
+
+// A game uses the entire saved set before repeating anything. Repeated
+// prompts get a fresh answer order without changing the original quiz.
+export const minQuestions=10
+export function gameLengths(size) {
+  const first=Math.max(minQuestions,size)
+  return [first,...[15,20,30,50,100].filter(n=>n>first)]
+}
+function mixAnswers(question) {
+  const order=shuffle(question.answers.map((_,i)=>i))
+  if(order.every((v,i)=>v===i))order.push(order.shift())
+  const correct=correctIds(question).map(i=>order.indexOf(i))
+  return {...question,answers:order.map(i=>question.answers[i]),correct:Array.isArray(question.correct)?correct:correct[0]}
+}
+export function gameQuestions(questions,count=gameLengths(questions.length)[0],randomOrder=false) {
+  if(!questions.length||!gameLengths(questions.length).includes(count))throw new Error('Choose a game length.')
+  const list=randomOrder?shuffle(questions):questions.slice()
+  while(list.length<count) {
+    // Mix each question's latest answers, even on the third or fourth lap.
+    const cycle=shuffle(list.slice(-questions.length))
+    if(cycle.length>1&&cycle[0]===list.at(-1))cycle.push(cycle.shift())
+    for(const q of cycle) {
+      list.push(mixAnswers(q))
+      if(list.length===count)break
+    }
+  }
+  return list
+}
