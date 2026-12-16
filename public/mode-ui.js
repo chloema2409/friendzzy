@@ -1,9 +1,9 @@
 import { availableModes } from './library.js'
 import { arcadePuzzle } from './arcade-ui.js'
-import { modeInfo, tipPrize, rallyPoints, factoryIncome, factoryLimit, shippingPoints, shieldChoices } from './modes.js'
+import { modeInfo, rallyPoints, factoryIncome, factoryLimit, shippingPoints, shieldChoices } from './modes.js'
 import { scene, prop } from './mode-art.js'
 import { icon, esc, pal } from './ui.js'
-import { avatars } from './collection.js'
+import { cafeCounter } from './cafe-ui.js'
 
 export function modeGallery(context,kind) {
   const games=availableModes(kind)
@@ -30,7 +30,6 @@ export function modeBanner(id) {
   const m=modeInfo(id||'classic')
   return `<div class="mode-banner">${scene(m.id)}<div><h3>${m.name}</h3><p>${m.description}</p></div></div>`
 }
-const smallPal=id=>`<span class="food">${pal(id)}<b>${avatars[id]}</b></span>`
 const button=(move,name,detail='',disabled=false)=>`<button data-do="bonus" data-id="${move}" class="mini-choice" ${disabled?'disabled':''}>${name}${detail?'<small>'+detail+'</small>':''}</button>`
 const row=content=>`<div class="mini-options">${content}</div>`
 const heading=(title,desc)=>`<h2>${title}</h2><p>${desc}</p>`
@@ -67,11 +66,6 @@ function puzzle(id,p,last) {
       return `<div class="vault-target">${pal(t.avatar)}<strong>${esc(t.name)}’s vault</strong></div>`+
         heading('Which password did they pick?',t.bot?'A match earns 120 pts. Keep another 30 if Byte Bot misses yours.':'Pick the right one for 120 points. Wrong guesses get crossed off.')+
         passwordCards(t.options,'bonus',t.misses)
-    case 'cafe':
-      return heading('Finish the order','One treat is ready. Pick the missing one for a '+tipPrize(n)+' point tip.')+
-        `<div class="cafe-order">${pal(t.customer)}<div class="order-bubble">${t.order.map(smallPal).join('<b>+</b>')}</div>
-        <div class="tray"><span>Ready</span>${smallPal(t.ready)}</div></div>`+
-        row(t.options.map((food,i)=>button(i,smallPal(food))).join(''))
     case 'treasure':
       return heading('Choose one chest','The chests hide 25, 75 and 145 points. Which one holds the crown jewel?')+
         row(['Ruby','Emerald','Sapphire'].map((s,i)=>button(i,prop('chest')+s)).join(''))
@@ -110,6 +104,7 @@ function puzzle(id,p,last) {
 }
 export function turnScreen(s) {
   const {me,gameMode:id,index,total}=s
+  if(id==='cafe')return cafeCounter(s)
   const m=modeInfo(id)
   return `<section class="panel mini-game play-${id}">
     <div class="mini-banner">${scene(id)}<div><h3>${m.name}</h3><strong>${icon('check',18)} Correct! +${me.earned} pts</strong></div></div>
@@ -120,7 +115,7 @@ export function turnScreen(s) {
 export function turnResult(p) {
   const r=p?.result
   if(!r) return ''
-  const art=r.food!=null?smallPal(r.food):r.fish!=null?pal(r.fish):r.egg!=null?prop(r.hatched?'hatchling':'egg'):''
+  const art=r.fish!=null?pal(r.fish):r.egg!=null?prop(r.hatched?'hatchling':'egg'):''
   const prizes=r.chests?`<div class="opened">${r.chests.map((v,i)=>`<span class="${i===r.pick?'picked':''}">${prop('chest')}${v}</span>`).join('')}</div>`:''
   return `<div class="bonus-outcome" role="status">${art}<div><strong>+${r.bonus} bonus pts</strong><p>${esc(r.message)}</p></div>${prizes}</div>`
 }

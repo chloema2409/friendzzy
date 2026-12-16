@@ -23,8 +23,9 @@ const guides={
     'Prefer to skip the timing? Tap <b>Steady catch</b> for 55 points.'
   ],
   cafe:[
-    'Look at the two treats in the order. One is already on the tray.',
-    'Tap the missing treat to earn a tip. Keep getting orders right and your tip grows.'
+    'Answer correctly to open your café. Press <b>Space</b> or tap <b>Refill</b> to stock your counter for free.',
+    'Tap 4 customers to serve their orders. Refill when you run low. Each $1 you earn adds 2 bonus points.',
+    'Open the <b>Shop</b> to buy new foods or upgrade them. Higher levels hold more and pay more. Your café lasts one game.'
   ],
   mine:[
     'Start at the top. Pick one crystal per row, moving straight down or diagonally.',

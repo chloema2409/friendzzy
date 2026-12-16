@@ -1,0 +1,155 @@
+/* A café window looking out onto the QuizPals valley. */
+.theme-cafe:has(.play-cafe){max-width:780px;padding-block:16px 30px}
+.theme-cafe:has(.play-cafe) .track{margin-block:18px}
+.play-cafe{max-width:none;background:#fff8e8;--syrup:#733f36;--mint:#82eaca}
+.cafe-top,.cafe-top strong,.cafe-refill,.cafe-shop-button,.cafe-service,.shop-wallet,.cafe-recipe{
+  display:flex;align-items:center;gap:10px
+}
+.cafe-top{padding:12px 22px 15px;text-align:left}
+.cafe-top h3{font-size:29px}
+.cafe-top strong{font-size:14px;color:#117054;gap:3px}
+.cafe-cash,.shop-wallet>strong{
+  font:400 23px var(--heading);font-variant-numeric:tabular-nums;background:#ffe382;
+  padding:4px 14px;border-radius:90px;border:2px solid var(--ink);box-shadow:inset 0 -4px #ffc957
+}
+.cafe-cash{margin-left:auto}
+.cafe-shop-button,.cafe-refill,.cafe-recipe button{
+  font-weight:950;justify-content:center;gap:7px;border:2px solid var(--ink);border-radius:14px;
+  min-height:43px;padding:7px 16px;background:#8556ea;color:white;box-shadow:0 3px 0 var(--ink),inset 0 -4px #5338b662
+}
+.cafe-window{
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));position:relative;
+  background:#96deff url(/valley.svg) center / 100% 100% no-repeat;border-top:var(--edge);
+  padding:41px 6% 0
+}
+.awning{position:absolute;display:flex;inset:0 -3px auto;height:28px;filter:drop-shadow(0 4px 0 #59303e36)}
+.awning i{flex:1;background:#ff7083;border:2px solid var(--ink);border-top:none;border-radius:0 0 25px 25px;margin-right:-2px;box-shadow:inset 0 -6px #80303d2e}
+.awning i:nth-child(even){background:#fffad6}
+.cafe-guest{
+  position:relative;display:flex;align-items:center;flex-direction:column;gap:8px;
+  padding:0 3px 15px;isolation:isolate;border-radius:15px;outline-offset:0
+}
+.cafe-guest:disabled{opacity:1}
+.cafe-guest>.pal{
+  width:clamp(95px,15vw,126px);height:auto;background:none;margin-bottom:-13px;
+  transition:transform .15s;filter:drop-shadow(0 3px 0 #291a4966)
+}
+.cafe-guest:enabled:hover>.pal{transform:translateY(-5px) rotate(-4deg)}
+.cafe-guest:enabled:active>.pal{transform:scale(.92)}
+.order-ticket{
+  display:flex;align-items:center;justify-content:center;gap:7px;width:85%;max-width:155px;pointer-events:none;
+  background:white;position:relative;border:2px solid var(--ink);border-radius:18px;
+  padding:6px;box-shadow:0 3px 0 #40203a25;text-align:left;font-size:16px;font-weight:950;line-height:1.22
+}
+.order-ticket:after{
+  content:'';position:absolute;bottom:-7px;left:calc(50% - 7px);background:inherit;
+  border-bottom:2px solid var(--ink);border-right:2px solid var(--ink);transform:rotate(45deg);width:10px;height:10px
+}
+.order-ticket .pal{width:42px;height:42px;background:none}
+.order-ticket b{display:block;color:#087357;font-size:17px}
+.serve-tag{
+  position:relative;display:block;font-weight:950;z-index:1;line-height:1.2;
+  background:var(--mint);padding:5px 19px;border-radius:50px;border:2px solid var(--ink);box-shadow:0 2px var(--ink)
+}
+.cafe-guest:disabled .serve-tag{background:#ffe5c8;color:#83412a}
+.cafe-guest:disabled .order-ticket{background:#fff6e5}
+.cafe-guest:enabled:hover .serve-tag{background:#b4ffdd}
+.cafe-counter{
+  border-block:var(--edge);background:repeating-linear-gradient(0deg,transparent 0 31px,#984b382b 32px 34px),#ed985f;
+  box-shadow:inset 0 8px #ffca85,inset 0 11px var(--syrup),inset 0 -6px #be6346;
+  padding:19px 5% 13px
+}
+.dish-shelf{display:grid;grid-template-columns:repeat(6,1fr);gap:9px}
+.dish-slot{
+  display:grid;justify-items:center;position:relative;background:#fff6dd;min-width:0;gap:1px;
+  border:2px solid var(--syrup);border-radius:13px;padding:3px 0;box-shadow:0 3px var(--syrup),inset 0 -4px #ffda99
+}
+.dish-slot .pal{background:none;width:clamp(34px,6vw,47px);height:auto}
+.dish-slot b{font-size:14px;font-weight:1000}
+.dish-slot.locked{background:#ffc386;box-shadow:0 3px var(--syrup),inset 0 -4px #e99a6d;color:#763e32}
+.dish-slot.locked:hover{background:#ffdf9a}
+.dish-slot.locked .pal{opacity:.55;filter:sepia(.6)}
+.dish-slot.sold-out .pal{filter:grayscale(.7);opacity:.7}
+.dish-slot.sold-out b{color:#a12e29}
+.cafe-service{padding:17px 5% 7px;justify-content:space-between;text-align:left}
+.cafe-service strong{font-size:20px;font-weight:1000}
+.cafe-service i{color:#98839e;font-style:normal}
+.cafe-service span{display:block;color:#604961;font-weight:800;font-size:15px}
+.cafe-refill{
+  background:var(--mint);color:var(--ink);min-height:48px;
+  font-size:18px;box-shadow:0 3px var(--ink),inset 0 -4px #31caa4
+}
+.cafe-refill kbd{font:900 13px Nunito;border-radius:7px;background:#fffef0;padding:1px 6px;border:1.5px solid var(--ink);box-shadow:0 2px var(--ink)}
+.cafe-refill:disabled{opacity:1;background:#eee9db;color:#665875;box-shadow:0 2px #4f3449}
+.cafe-refill:disabled kbd{display:none}
+.play-cafe .turn-footer{margin:5px auto 7px;color:#70556f}
+.cafe-shop-button:hover,.cafe-refill:enabled:hover,.cafe-recipe button:enabled:hover{filter:brightness(1.07)}
+.cafe-shop-button:active,.cafe-refill:enabled:active,.cafe-recipe button:enabled:active{box-shadow:none;transform:translateY(3px)}
+.tip-pop{
+  position:absolute;top:40%;left:60%;pointer-events:none;z-index:2;
+  font:400 32px var(--heading);color:#ffdf46;paint-order:stroke fill;-webkit-text-stroke:4px var(--ink);
+  animation:cafe-tip .8s ease-out both
+}
+@keyframes cafe-tip{from{opacity:0;transform:scale(.65)}20%,65%{opacity:1}to{opacity:0;transform:translateY(-65px)}}
+@media(prefers-reduced-motion:no-preference){
+  .arriving>.pal{animation:cafe-arrive .3s ease-out}
+  @keyframes cafe-arrive{0%{transform:translateY(15px) scale(.84)}70%{transform:translateY(-3px) scale(1.03)}}
+}
+@media(prefers-reduced-motion:reduce){.tip-pop{display:none}}
+
+/* Food shop */
+dialog:has(#food-shop){width:min(470px,95%);background:#fff8e8;padding:20px}
+dialog:has(#food-shop) h2{margin-bottom:11px}
+.shop-wallet{font-size:15px;font-weight:800;margin-bottom:12px}
+.shop-wallet strong{font-size:20px;padding:3px 11px}
+.cafe-recipes{display:grid;gap:7px}
+.cafe-recipe{background:white;border:2px solid #ebd1bb;border-radius:15px;padding:6px 10px;line-height:1.3}
+.cafe-recipe .pal{width:47px;height:47px;background:none}
+.cafe-recipe strong{font-size:17px;font-weight:1000}
+.cafe-recipe b{font-size:12px;border-radius:6px;background:#eee6ff;color:#673cac;padding:2px 4px;white-space:nowrap}
+.cafe-recipe small{display:block;color:#695574;font-size:14px}
+.cafe-recipe button{margin-left:auto;background:#76e5be;box-shadow:0 2px var(--ink),inset 0 -3px #35b29b;color:var(--ink);font-size:14px;min-height:40px;min-width:106px;border-radius:11px;padding:6px}
+.cafe-recipe button:disabled{background:#eeeaf1;opacity:1;color:#74687d;box-shadow:none;border-color:#ded4e1}
+#food-shop .wide{margin-top:14px}
+@media(max-width:660px){
+  .theme-cafe:has(.play-cafe){width:95%;padding-block:10px 15px}
+  .theme-cafe:has(.play-cafe) .game-info{padding-inline:7px}
+  .cafe-top{padding:10px 12px 12px;gap:8px}
+  .cafe-top h3{font-size:22px}
+  .cafe-top strong{font-size:12px}
+  .cafe-cash{font-size:18px;padding:4px 10px}
+  .cafe-shop-button{gap:5px;min-height:39px;padding:6px 10px;font-size:15px}
+  .cafe-window{padding:33px 2% 0}
+  .awning{height:22px}
+  .cafe-guest{gap:9px;padding:0 1px 12px}
+  .cafe-guest>.pal{width:min(23vw,108px);margin-bottom:-7px}
+  .order-ticket{gap:2px;padding:5px 1px;width:96%;font-size:clamp(11px,3.2vw,15px);letter-spacing:-.2px;border-radius:13px}
+  .order-ticket .pal{width:min(8vw,36px);height:auto}
+  .order-ticket b{font-size:14px}
+  .serve-tag{font-size:13px;padding:4px 11px}
+  .cafe-counter{padding:16px 2% 12px}
+  .dish-shelf{gap:4px}
+  .dish-slot{border-radius:9px;padding-block:3px}
+  .dish-slot .pal{width:min(9vw,40px)}
+  .dish-slot b{font-size:12px}
+  .cafe-service{flex-direction:column;text-align:center;padding:12px 7px 5px;gap:8px}
+  .cafe-service strong{font-size:18px}
+  .cafe-service span{font-size:14px}
+  .cafe-refill{width:94%;min-height:43px;font-size:16px}
+}
+@media(max-width:460px){
+  dialog:has(#food-shop){padding:15px 10px}
+  dialog:has(#food-shop) h2{font-size:26px}
+  .shop-wallet{font-size:13px}
+  .cafe-recipe{padding:6px;gap:5px}
+  .cafe-recipe strong{font-size:15px}
+  .cafe-recipe small{font-size:12px}
+  .cafe-recipe .pal{width:37px;height:37px}
+  .cafe-recipe button{min-width:91px;font-size:13px;padding:4px}
+}
+@media(max-width:355px){
+  .cafe-recipe .pal{width:28px;height:28px}
+  .cafe-recipe b{font-size:11px}
+  .order-ticket{flex-direction:column;line-height:1.06;text-align:center}
+  .order-ticket b{font-size:12px}
+}

@@ -5,6 +5,8 @@ import { setSizeError } from './photo-rules.js'
 import { times, validate, gameQuestions, gameLengths, accepts, correctIds } from './rules.js'
 import { modeInfo, startPlayer, clearAnswer, revealAnswer, playTurn } from './modes.js'
 import { instructions, factoryDemo, setupPractice, lengthOptions, lengthNote } from './how-to.js'
+import { refill, shopStart } from './cafe.js'
+import { foodShop } from './cafe-ui.js'
 import { canPlay } from './library.js'
 import { stepOf } from './arcade.js'
 import { lockVault } from './cyber.js'
@@ -553,6 +555,23 @@ function bonusMove(move){
   }
   return live('bonus',{move,step:stepOf(state.me.turn)})
 }
+// Keep the shortcut inside a visible café turn. It must never play for the
+// next person on the pass screen, or buy anything from a focused shop button.
+document.addEventListener('keydown',event=>{
+  if((event.code!=='Space'&&event.key!==' ')||event.ctrlKey||event.altKey||event.metaKey||event.shiftKey||
+    event.isComposing||dialog.open||event.target.closest('input,textarea,select,[contenteditable]'))return
+  const button=app.querySelector('.cafe-refill')
+  if(!button||(event.target.closest('button')&&!event.target.closest('.play-cafe')))return
+  event.preventDefault()
+  if(!event.repeat&&!button.disabled)bonusMove(refill)
+})
+function refreshShop(){
+  const shop=dialog.querySelector('#food-shop')
+  const pos=dialog.scrollTop
+  shop.outerHTML=foodShop(state.me)
+  dialog.scrollTop=pos
+  dialog.querySelector('#food-shop .wide').focus({preventScroll:true})
+}
 function feedback() {
   if(!state.me) beep([440])
   else if(state.me.earned) beep([660,880,1100],.095)
@@ -576,6 +595,7 @@ function results() {
     <h2>${headline}</h2>
     ${me?.arcade?`<div class="mode-total">${modeInfo(state.gameMode).name} · +${me.arcade.bonus} bonus pts</div>`:''}
     ${me?`<p>${shared?esc(me.name):'You'} got <strong>${me.hits} of ${total}</strong> right and earned <strong>${me.score} points</strong>.</p>`:''}
+    ${state.gameMode==='cafe'&&me?.arcade?.cafe?`<p>Customers served <strong>${me.arcade.cafe.served}</strong> · Foods unlocked <strong>${me.arcade.cafe.levels.filter(Boolean).length}</strong></p>`:''}
     ${me?earnings(me):''}
     ${!solo?ranking():''}
     <div class="actions">
@@ -591,6 +611,10 @@ function results() {
 function game() {
   if(dialog.open&&dialog.querySelector('.play-guide'))dialog.close()
   const {me,question:q,index,total,phase,players,host,time}=state
+  if(dialog.open&&dialog.querySelector('#food-shop')){
+    if(state.gameMode==='cafe'&&me?.turn&&phase==='reveal')refreshShop()
+    else dialog.close()
+  }
   const top = bar('exit',solo||shared?'My Sets':host?'End Game':'Leave')
   if(phase==='vault') {
     paint(top+vaultScreen(state,!!solo),'Cyber Hack')
@@ -621,6 +645,10 @@ function game() {
   if(revealed&&me?.turn) {
     const scroll=stepOf(me.turn)>0?window.scrollY:0
     paint(header+turnScreen(state)+'</div>',theme.name)
+    if(theme.id==='cafe'&&me.turn.last){
+      const move=me.turn.last.move
+      beep(move>=shopStart?[523,659,784]:move===refill?[420,600]:[830,1050],.06)
+    }
     window.scrollTo(0,scroll)
     return
   }
@@ -980,6 +1008,9 @@ document.addEventListener('click',async event=>{
       $('.signal-show').hidden=true
       $('.signal-guess').hidden=false
       $('.signal-guess button').focus({preventScroll:true})
+      break
+    case 'food-shop':
+      if(state?.gameMode==='cafe'&&state.me?.turn)showDialog(foodShop(state.me),'Food shop')
       break
     case 'bonus': bonusMove(Number(id));break
     case 'stack-ice': {

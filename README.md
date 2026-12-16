@@ -25,13 +25,17 @@ All modes are unlocked year-round. **Host** and **Pass & Play** offer 24 games. 
 | Space | Star Drift, Moon Miner, Rocket Rally, Warp Gates | Star Map |
 | Ocean | Fin Frenzy, Treasure Cove, Deep Dive, Reef Rescue | Tide Tactics |
 | Arcade | Snow Stack, Air Mail, Vault Run | Neon Maze, Gem Cascade |
-| Strategy | Dragon Keep, High Voltage, Pal Factory, Orchard Rush, Cyber Hack | Sky Towers, Bloom Burst |
-| Puzzles | Pal Café, Potion Pop, Dino Dig, Wild Trail, Prism Shift | Word Wing, Tile Shuffle, Mirror Lake, Cake Scales, Colour Lab |
+| Strategy | Dragon Keep, High Voltage, Pal Café, Pal Factory, Orchard Rush, Cyber Hack | Sky Towers, Bloom Burst |
+| Puzzles | Potion Pop, Dino Dig, Wild Trail, Prism Shift | Word Wing, Tile Shuffle, Mirror Lake, Cake Scales, Colour Lab |
 | Memory | Ghost Lights, Beat Drop | Dream Pairs |
 
 **Classic** is always available under **All** and skips the bonus game. **Solo only** shows just the 12 extra games.
 
 Each mode has a three-step guide. Friends joining a game can read it in the lobby. Tap **How to play** to read it again during a bonus turn or while passing the device.
+
+In **Pal Café**, a correct answer opens a shift. Press **Space** or tap **Refill** to stock the counter for free. Tap a customer or their order to serve them. Serve four customers to finish the shift and earn two bonus points for each café dollar in sales. Spending that cash leaves your score intact.
+
+You start with toast and milk. Use the **Shop** to add donuts, pancakes, cupcakes and sundaes. Each upgrade increases the price by $3 and adds one serving per refill, up to level 3. Every player keeps their own café between questions. **Play Again** starts a fresh café. Café cash is separate from QuizPals coins.
 
 Try **Pal Factory** in practice before you play. **Build** adds one machine, up to four. Each machine gives 20 points on every later bonus turn. **Ship crate** adds 65 points and you keep your machines. Build on your first turn, then ship on your next turn to earn 20 + 65 = 85 bonus points. Practice leaves your score unchanged.
 

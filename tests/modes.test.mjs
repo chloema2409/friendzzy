@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { allModes, availableModes } from '../public/library.js'
+import { refill } from '../public/cafe.js'
 import { prismMask } from '../public/arcade.js'
 import { Rooms } from '../rooms.mjs'
 import { modes, startPlayer, clearAnswer, revealAnswer, playTurn, validArcade, publicPlayer } from '../public/modes.js'
@@ -24,8 +25,11 @@ const answer=(id,p,index=0,right=true)=>{
   p.answer=right?0:1
   revealAnswer(id,p,q,index)
 }
-const best=(id,t)=>({
-  cafe:()=>t.options.findIndex(x=>t.order.includes(x)),
+const best=(id,t,cafe)=>({
+  cafe:()=>{
+    const seat=t.seats.findIndex(({food})=>cafe.stock[food])
+    return seat===-1?refill:seat
+  },
   drift:()=>t.lanes[t.step].findIndex((n,i)=>n&&Math.abs(t.lane-i)<=1),
   beat:()=>t.track[t.step],dive:()=>0,snow:()=>50,orchard:()=>0,volt:()=>2,
   warp:()=>(t.from+(t.clockwise?1:-1)*t.steps+8)%8,
@@ -85,11 +89,11 @@ for(const {id,name} of modes) test(name+' works for both players, guards turns a
     assert.throws(()=>send(g,'bonus',{step:0,move:5000}),/available move/)
     assert.throws(()=>send(g,'bonus',{step:1,move:1}),{status:409})
     assert.equal(see(h).players.find(p=>p.id===g.me.id).turn,undefined)
-    for(let i=0;i<6&&see(g).me.turn;i++) {
+    for(let i=0;i<8&&see(g).me.turn;i++) {
       const s=see(g)
       assert.ok(validArcade(id,s.me))
       assert.match(turnScreen(s),/mini-game/)
-      const move=id==='cyber'?s.me.turn.options.indexOf(hostWord):best(id,s.me.turn)
+      const move=id==='cyber'?s.me.turn.options.indexOf(hostWord):best(id,s.me.turn,s.me.arcade.cafe)
       send(g,'bonus',{step:i,move})
       assert.throws(()=>send(g,'bonus',{step:i,move}),{status:409})
     }
@@ -122,25 +126,6 @@ for(const {id,name} of modes) test(name+' works for both players, guards turns a
     assert.equal(see(p).me.arcade?.bonus||0,0)
     assert.equal(see(p).me.result,undefined)
   }
-})
-
-test('café orders have one solution and build a tip streak',()=>{
-  const id='cafe'
-  const p=startPlayer(id)
-  for(let i=0;i<14;i++){
-    answer(id,p,i)
-    const t=p.turn
-    assert.equal(new Set(t.options).size,3)
-    const choice=best(id,t)
-    assert.ok(choice>=0)
-    assert.ok(!t.options.includes(t.ready))
-    playTurn(id,p,choice)
-    assert.equal(p.arcade.meter,i+1)
-  }
-  answer(id,p)
-  playTurn(id,p,(best(id,p.turn)+1)%3)
-  assert.equal(p.result.bonus,0)
-  assert.equal(p.arcade.meter,0)
 })
 
 test('fuel, production and shields carry over with different tradeoffs',()=>{

@@ -1,4 +1,5 @@
 import { avatars, times, validate, gameLengths, gameQuestions } from './rules.js'
+import { newCafe, openCafe } from './cafe.js'
 import { lockVault, newVault } from './cyber.js'
 import { canPlay } from './library.js'
 import { stepOf } from './arcade.js'
@@ -75,6 +76,13 @@ export class Rooms {
   restore(room) {
     room.players=new Map(room.players)
     if(room.phase==='lobby')room.questionCount??=gameLengths(room.questions.length)[0]
+    // Keep an older host's score if they refresh mid-order after the café update.
+    if(room.gameMode==='cafe')for(const p of room.players.values()) {
+      if(!p.arcade.cafe) {
+        p.arcade.cafe=newCafe()
+        if(p.turn)p.turn=openCafe(p.arcade.cafe)
+      }
+    }
     // A host may refresh a saved game from before Cyber Hack had vaults.
     // Keep scored questions and restart only an unfinished question after the picks.
     if(room.gameMode==='cyber'&&[...room.players.values()].some(p=>!p.vault)) {

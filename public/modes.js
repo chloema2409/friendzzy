@@ -3,17 +3,18 @@ import {points, shuffle, accepts} from './rules.js'
 
 import { newVault, vaultTurn, resolveVault, validVaultTurn } from './cyber.js'
 import { makeTurn, playArcade, validBoard } from './arcade.js'
+import { newCafe, openCafe, playCafe, validCafe } from './cafe.js'
 import { modeInfo } from './library.js'
 export { modeInfo, modes } from './library.js'
 
-export const desserts=[36,37,38,39,40,41]
 const random=n=>Math.floor(crypto.getRandomValues(new Uint32Array(1))[0]*n/4294967296)
 const check=ok=>{if(!ok) throw Object.assign(new Error('Choose an available move.'),{status:400})}
 
 export function startPlayer(id) {
   return {score:0,hits:0,answer:null,earned:0,streak:0,
     ...(id==='cyber'?{vault:newVault()}:{}),
-    ...(id==='classic'?{}:{arcade:{meter:id==='rally'?1:id==='keep'?2:0,bonus:0,wins:0}})}
+    ...(id==='classic'?{}:{arcade:{meter:id==='rally'?1:id==='keep'?2:0,bonus:0,wins:0,
+      ...(id==='cafe'?{cafe:newCafe()}:{})}})}
 }
 export function clearAnswer(p) {
   p.answer=null
@@ -30,11 +31,7 @@ export function publicPlayer(p) {
 function challenge(id,p,index,players) {
   switch(id) {
     case 'cyber':return vaultTurn(p,players,index)
-    case 'cafe': {
-      const food=shuffle(desserts)
-      const order=shuffle(food.slice(0,2))
-      return {customer:random(12),order,ready:food[0],options:shuffle([food[1],food[2],food[3]])}
-    }
+    case 'cafe':return openCafe(p.arcade.cafe)
     case 'treasure':
       p.secret=shuffle([25,75,145])
       return {}
@@ -51,7 +48,6 @@ function challenge(id,p,index,players) {
 export function revealAnswer(id,p,question,index,players=[]) {
   if(!accepts(question,p.answer)) {
     p.streak=0
-    if(id==='cafe') p.arcade.meter=0
     return
   }
   p.hits++
@@ -65,7 +61,6 @@ export const factoryLimit=4
 export const factoryIncome=machines=>20*machines
 export const shippingPoints=machines=>factoryIncome(machines)+65
 export const shieldChoices=[{name:'Fortify',gain:2,prize:55},{name:'Patrol',gain:1,prize:85},{name:'Collect',gain:0,prize:130}]
-export const tipPrize=chain=>75+Math.min(chain,5)*10
 // Hidden prizes and answers stay on the host.
 // Players submit a selection, never a score.
 export function playTurn(id,p,move) {
@@ -83,13 +78,7 @@ export function playTurn(id,p,move) {
     case 'cyber':
       resolveVault(p,move,win)
       break
-    case 'cafe': {
-      check(move<3)
-      if(t.order.includes(t.options[move])) {
-        win(tipPrize(a.meter++),'Order complete! Your customer left a tip.',{food:t.options[move]})
-      } else {a.meter=0;win(0,'Oops! The missing treat was',{food:t.order.find(n=>n!==t.ready)})}
-      break
-    }
+    case 'cafe':return playCafe(p,move,win)
     case 'treasure':
       check(move<3)
       win(p.secret[move],p.secret[move]===145?'You found the crown jewel!':p.secret[move]===75?'A pouch of rubies!':'A handful of pearls!',{chests:p.secret,pick:move})
@@ -155,13 +144,13 @@ export function validArcade(id,p) {
   if(r && (!int(r.bonus)||typeof r.message!=='string'||r.message.length>150||
     (r.egg!=null&&!int(r.egg,8))||(r.hatched!=null&&typeof r.hatched!=='boolean')||
     (r.chests&&(!Array.isArray(r.chests)||r.chests.length!==3||!r.chests.every(v=>int(v,200))))||
-    (r.food!=null&&!desserts.includes(r.food))||(r.fish!=null&&!int(r.fish,35)))) return false
+    (r.fish!=null&&!int(r.fish,35)))) return false
+  if(id==='cafe'&&!validCafe(a.cafe,t))return false
   if(!t) return true
   if(typeof t!=='object'||r) return false
-  const trio=test=>Array.isArray(t.options)&&t.options.length===3&&t.options.every(test)
   switch(id){
     case 'cyber':return validVaultTurn(t)
-    case 'cafe':return int(t.customer,11)&&Array.isArray(t.order)&&t.order.length===2&&t.order.every(n=>desserts.includes(n))&&desserts.includes(t.ready)&&trio(n=>desserts.includes(n))
+    case 'cafe':return true
     case 'fish':return int(t.center,75)
     case 'keep':return int(t.flames,3)
     case 'rally':return typeof t.comet==='boolean'
