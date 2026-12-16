@@ -173,6 +173,28 @@ test('digs give distance clues, reject repeats and keep the egg hidden',()=>{
   playTurn('dig',p,8)
   assert.equal(p.result.bonus,70)
 })
+test('Dino Dig shows the baby Rex on the card, the banner and a successful dig',()=>{
+  const p=startPlayer('dig')
+  answer('dig',p)
+  p.secret=0
+  const rex=/class="hatchling"/
+  assert.match(modeGallery('Solo','solo'),rex)
+  assert.match(modeBanner('dig'),rex)
+  assert.match(turnScreen({gameMode:'dig',me:p,index:0,total:1}),rex)
+  playTurn('dig',p,0)
+  assert.equal(p.result.bonus,150)
+  assert.equal(validArcade('dig',p),true)
+  assert.match(turnResult(publicPlayer(p)),rex)
+  answer('dig',p,1)
+  p.secret=0
+  for(const tile of [1,2,3]) playTurn('dig',p,tile)
+  assert.equal(p.result.bonus,15)
+  assert.doesNotMatch(turnResult(p),rex)
+  assert.match(turnResult(p),/egg was in tile 1/)
+  assert.equal(validArcade('dig',p),true)
+  p.result.hatched='yes'
+  assert.equal(validArcade('dig',p),false)
+})
 test('fishing rewards accuracy and offers a steady, untimed option',()=>{
   for(const [move,points] of [[0,15],[30,80],[50,135],[101,55]]){
     const p=startPlayer('fish')

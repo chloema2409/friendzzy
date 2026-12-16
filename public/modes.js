@@ -124,7 +124,7 @@ export function playTurn(id,p,move) {
     case 'dig': {
       check(move<9&&!t.digs.some(d=>d.cell===move))
       const delta=Math.abs(move%3-p.secret%3)+Math.abs(Math.floor(move/3)-Math.floor(p.secret/3))
-      if(!delta) win([150,105,70][t.digs.length],'You hatched a baby dino!',{egg:p.secret})
+      if(!delta) win([150,105,70][t.digs.length],'You hatched a baby dino!',{egg:p.secret,hatched:true})
       else {
         t.digs.push({cell:move,heat:Math.min(3,delta)})
         if(t.digs.length===3) win(15,'A fossil fragment! The egg was in tile '+(p.secret+1)+'.',{egg:p.secret})
@@ -151,6 +151,7 @@ export function validArcade(id,p) {
   const a=p.arcade,t=p.turn,r=p.result
   if(!modeInfo(id)||modeInfo(id).soloOnly||!a||!int(a.meter,100)||!int(a.bonus)||!int(a.wins,100)) return false
   if(r && (!int(r.bonus)||typeof r.message!=='string'||r.message.length>150||
+    (r.egg!=null&&!int(r.egg,8))||(r.hatched!=null&&typeof r.hatched!=='boolean')||
     (r.chests&&(!Array.isArray(r.chests)||r.chests.length!==3||!r.chests.every(v=>int(v,200))))||
     (r.food!=null&&!desserts.includes(r.food))||(r.fish!=null&&!int(r.fish,35)))) return false
   if(!t) return true

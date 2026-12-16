@@ -1,5 +1,6 @@
 // Original little landscapes featuring the Pals from the player's collection.
 import { pal } from './pals.js'
+import { digScene, egg, hatchling } from './dino.js'
 
 const ink='#2d2049', gold='#ffca38', cream='#fff5c5'
 const many=(n,f)=>Array.from({length:n},(_,i)=>f(i)).join('')
@@ -21,7 +22,6 @@ const gem=shape('#73fff3','M-13-4L-6-11H7L14-4L0 12Z',2)+shape('#28acee','M-10-3
 const chest=box('#ac5345',-46,-30,92,67,11,4)+box('#ffb22a',-44,-21,88,18,3,3)+box('#ffd95c',-35,-30,10,67,3,3)+box('#ffd95c',25,-30,10,67,3,3)+box(gold,-43,5,86,8,0,3)+box('#fff175',-12,-4,24,24,6,3)+dot(ink,0,7,4)
 const bolt=shape(gold,'M-1-19L-15 3H-3L-7 20L14-6H3L9-19Z',2.5)
 const gear=many(8,i=>group(0,0,1,box('#ffbf38',-6,-30,12,16,3,3),i*45))+dot('#ffcd49',0,0,23,3)+dot('#fffbb9',0,0,12,3)
-const egg=shape('#fffcdf','M0-31C21-31 45 27 0 27C-44 27-21-31 0-31Z',3)+dot('#5fca7c',-8,-7,6)+dot('#5fca7c',10,5,7)+dot('#5fca7c',-4,16,4)
 const tower=box('#f4cf9e',-15,0,30,60,1,3)+box('#675095',-5,14,10,19,6,2)+shape('#ff7679','M-24 0L0-43L24 0Z',3)+shape('#ffdd47','M0-42V-65L22-58L0-52Z',3)
 const trophy=shape('#fac740','M-32-4H-52Q-52 28-18 29H18Q52 28 52-4H32L32 4H42Q40 18 18 19H-18Q-40 18-42 4H-32Z',4)+
   shape(gold,'M-33-14H33Q32 24 7 32V49H-7V32Q-33 26-33-14Z',4)+box('#ffed76',-37,-20,74,12,5,3)+box('#ff9340',-23,45,46,11,3,3)+group(0,9,.66,star)
@@ -122,9 +122,7 @@ const illustrations={
     shape('none','M32 0V42H80V72M302 0V25H262V86',14,'#c2fff5')+group(44,48,.86,gear)+group(275,55,1.11,gear)+
     pet(1,98,-5,124)+box('#4d4a87',-6,106,332,25,10,4)+many(13,i=>dot('#aaa5fc',i*26+4,118,8,2))+
     many(3,i=>group(67+89*i,85,1,box('#ffa458',-24,-20,48,40,4,3)+box('#ffde95',-5,-20,10,14)+group(0,5,.66,star))),
-  dig:sky+group(8,12,.82,palm,-19)+group(297,29,.72,palm,10)+
-    shape('#db9554','M0 110Q79 90 141 106T320 102V144H0Z')+pet(78,84,-3,137,7)+group(218,91,1.21,egg,10)+group(87,106,.9,egg,-12)+
-    group(1,137,1.2,leaf,10)+group(318,144,1.2,leaf,-103)+group(223,34,.89,sparkle),
+  dig:digScene,
   keep:dot('#fff5ab',216,41,32)+glow+group(27,93,.94,tower)+group(285,87,1.09,tower)+group(73,108,.78,tower)+group(240,102,.72,tower)+
     pet(24,98,-3,130)+box('#ffdb9f',0,112,321,32,0,3)+many(11,i=>box('#ffe6b4',30*i,98,18,19,1,2.5))+
     shape('#995fef','M139 87L160 81L181 87Q184 120 160 129Q136 120 139 87Z',3)+group(160,103,.78,star),
@@ -134,8 +132,8 @@ const illustrations={
 export const scene=id=>`<svg class="mode-art art-${id}" aria-hidden="true" viewBox="0 0 320 132" preserveAspectRatio="xMidYMid slice" stroke-linejoin="round" stroke-linecap="round">${illustrations[id]}</svg>`
 const ship=shape('#87f9eb','M0-32Q8-30 13-10L34 18Q35 25 26 23L0 16L-26 23Q-35 25-34 18L-13-10Q-8-30 0-32Z',3)+
   dot('#8473fc',0,-2,8,3)+shape(gold,'M-8 18L0 35L8 18Z',2)
-const props={chest,gear,egg,bolt,gem,star,rock,ship}
+const props={chest,gear,egg,hatchling,bolt,gem,star,rock,ship}
 export function prop(key) {
-  const radius=({star:20,rock:36,gem:17,ship:39,bolt:24})[key]||56
+  const radius=({egg:34,hatchling:82,star:20,rock:36,gem:17,ship:39,bolt:24})[key]||56
   return `<svg aria-hidden="true" class="prop" viewBox="-${radius} -${radius} ${radius*2} ${radius*2}" stroke-linejoin="round" stroke-linecap="round">${props[key]}</svg>`
 }

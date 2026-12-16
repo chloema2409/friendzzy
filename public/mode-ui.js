@@ -115,7 +115,7 @@ export function turnScreen(s) {
 export function turnResult(p) {
   const r=p?.result
   if(!r) return ''
-  const art=r.food!=null?smallPal(r.food):r.fish!=null?pal(r.fish):r.egg!=null?prop('egg'):''
+  const art=r.food!=null?smallPal(r.food):r.fish!=null?pal(r.fish):r.egg!=null?prop(r.hatched?'hatchling':'egg'):''
   const prizes=r.chests?`<div class="opened">${r.chests.map((v,i)=>`<span class="${i===r.pick?'picked':''}">${prop('chest')}${v}</span>`).join('')}</div>`:''
   return `<div class="bonus-outcome" role="status">${art}<div><strong>+${r.bonus} bonus pts</strong><p>${esc(r.message)}</p></div>${prizes}</div>`
 }
