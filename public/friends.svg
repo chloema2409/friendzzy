@@ -38,10 +38,10 @@
   <use href="#star" transform="translate(118 86) rotate(-17) scale(1.1)"/>
   <use href="#star" transform="translate(611 62) rotate(16) scale(.94)"/>
   <use href="#sparkle" transform="translate(197 36)"/>
-  <use href="#sparkle" transform="translate(690 147) scale(1.15)"/>
-  <use href="#sparkle" transform="translate(554 98) scale(.66)"/>
+  <use href="#sparkle" transform="translate(711 140) scale(1.15)"/>
+  <use href="#sparkle" transform="translate(548 76) scale(.66)"/>
   <use href="#sparkle" transform="translate(40 129) scale(.76)"/>
-  <g fill="#fff"><circle cx="73" cy="67" r="5"/><circle cx="218" cy="94" r="4"/><circle cx="648" cy="105" r="5"/></g>
+  <g fill="#fff"><circle cx="73" cy="67" r="5"/><circle cx="218" cy="94" r="4"/><circle cx="665" cy="82" r="5"/></g>
 
   <!-- Elephant and the two little feet tucked under its cheeks -->
   <g stroke="#342548" stroke-width="6.5" stroke-linejoin="round" stroke-linecap="round">
@@ -65,18 +65,23 @@
     <path d="M55 282Q62 304 86 282M153 255l19 1m-22 15l18 3" stroke-width="4"/>
   </g>
 
-  <!-- Panda sits beside the book with one paw raised. -->
+  <!-- Panda sits upright. The head, shoulders and belly share the same centre line. -->
   <g stroke="#302340" stroke-width="6.5" stroke-linejoin="round" stroke-linecap="round" fill="url(#panda-ink)">
-    <path d="M629 278Q671 277 684 239C695 208 737 220 733 252Q722 315 642 330Z"/>
-    <path d="M521 260C472 313 509 370 584 370C658 370 688 317 646 255Z"/>
-    <path d="M532 332C533 274 638 277 640 331C639 353 616 367 586 367Q542 367 532 332Z" fill="url(#panda-fur)" stroke="none"/>
-    <ellipse cx="535" cy="341" rx="29" ry="35" transform="rotate(-22 535 341)"/>
-    <ellipse cx="638" cy="341" rx="29" ry="35" transform="rotate(22 638 341)"/>
+    <!-- Waving arm curves up from the shoulder, behind the cheek. -->
+    <path d="M634 253C657 252 672 239 679 216C685 195 711 190 725 206C747 230 717 298 650 308Z"/>
+    <path d="M690 217Q696 205 708 207" stroke="#79728c" stroke-width="5" fill="none"/>
+    <path d="M532 268C545 232 643 232 656 268C684 333 651 371 594 371C537 371 504 333 532 268Z"/>
+    <path d="M542 329C542 299 563 280 594 280C625 280 646 299 646 329C646 352 624 368 594 368C564 368 542 352 542 329Z"
+      fill="url(#panda-fur)" stroke="none"/>
+    <path d="M539 257C513 264 504 296 520 313C536 330 564 323 565 304Q566 292 553 283"/>
+    <path d="M526 286Q528 279 534 275" stroke="#79728c" stroke-width="5" fill="none"/>
+    <ellipse cx="542" cy="344" rx="29" ry="34" transform="rotate(-21 542 344)"/>
+    <ellipse cx="646" cy="344" rx="29" ry="34" transform="rotate(21 646 344)"/>
   </g>
-  <use href="#panda-pads" transform="translate(709 249) rotate(22) scale(.94)"/>
-  <use href="#panda-pads" transform="translate(535 343) rotate(-22)"/>
-  <use href="#panda-pads" transform="translate(638 343) rotate(22)"/>
-  <g transform="rotate(5 587 213)">
+  <use href="#panda-pads" transform="translate(705 227) rotate(21) scale(.95)"/>
+  <use href="#panda-pads" transform="translate(542 345) rotate(-21)"/>
+  <use href="#panda-pads" transform="translate(646 345) rotate(21)"/>
+  <g transform="translate(594 188) scale(.88) translate(-587 -213)">
     <use href="#panda-ear" x="516" y="153"/>
     <use href="#panda-ear" x="659" y="153"/>
     <path d="M484 213C489 154 534 124 587 124C644 124 687 159 691 214C699 272 652 299 586 299C520 299 475 269 484 213Z"
