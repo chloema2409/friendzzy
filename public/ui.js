@@ -1,7 +1,11 @@
-import { cover, mascot, scenery } from './art.js'
+import { cover } from './art.js'
 import { avatars } from './rules.js'
 
 const paths = {
+  addPlayer:'M14 20v-2a5 5 0 0 0-5-5H7a5 5 0 0 0-5 5v2M12 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM19 8v6m-3-3h6',
+  login:'M14 3h5a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-5M3 12h12M10 7l5 5-5 5',
+  eye:'M2 12Q12 -4 22 12Q12 28 2 12ZM15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0Z',
+  hidden:'M3 3l18 18M3 9l-1 3q6 9 14 6M9 6q7-3 13 6l-2 3',
   shop:'M3 9h18L19 3H5zM4 10v11h16V10M9 21v-7h6v7M3 9q1 5 6 1 3 4 6 0 5 4 6-1',
   plus:'M5 12h14M12 5v14',
   close:'M6 6l12 12M6 18L18 6',
@@ -33,19 +37,8 @@ export const icon = (name, size=20) => `<svg aria-hidden="true" width="${size}" 
 export const esc = value => String(value).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))
 import { pal } from './pals.js'
 export { pal }
-export const picture = id => `<canvas aria-hidden="true" data-cover="${id}" class="cover"></canvas>`
+export const picture = id => cover(id)
 export const logo = '<button class="logo" data-do="home" aria-label="QuizPals home"><img alt="" src="/star.svg"><span>Quiz<em>Pals</em></span></button>'
 export const soundButton = sound => `<button class="control round" data-do="sound" aria-label="Turn sound ${sound?'off':'on'}" title="Turn sound ${sound?'off':'on'}">${icon(sound?'sound':'muted',23)}</button>`
 export const avatarList = (id, owned) => `<fieldset class="avatar-list"><legend>Choose your Pal · ${owned.length}/${avatars.length}</legend><div>${owned.map(i=>`
   <label title="${avatars[i]}"><input class="visually-hidden" type="radio" aria-label="${avatars[i]}" name="avatar" value="${i}" ${id===i?'checked':''}>${pal(i)}</label>`).join('')}</div></fieldset>`
-export function draw(root) {
-  for(const element of root.querySelectorAll('canvas')) {
-    if (element.dataset.cover) cover(element, Number(element.dataset.cover))
-
-    if (element.classList.contains('landscape')) scenery(element,element.classList.contains('mini'))
-    if (element.classList.contains('mascot')) mascot(element)
-  }
-}
-window.addEventListener('resize', () => {
-  for(const el of document.querySelectorAll('.landscape')) scenery(el,el.classList.contains('mini'))
-})

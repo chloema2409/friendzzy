@@ -4,7 +4,8 @@ Open [Friendzzy](https://friendzzy.com/) to play online. For a private local net
 
 ## Playing
 
-- **Create Set** saves up to 100 questions in this browser. Add two to four answers and tick every answer that earns credit. Each player picks one. Click the title or picture to edit a set. The three sample sets are editable examples.
+- Choose **Create Account** or **Log In**. Pick a made-up username and a unique password. Keep both safe. There is no email or password recovery. If this browser has earlier QuizPals progress, you can bring it into a new account at sign-up. Only select this option if that progress belongs to you.
+- **Create Set** saves up to 100 questions per set in your account. Add two to four answers and tick every answer that earns credit. Each player picks one. Click the title or picture to edit a set. The three sample sets are editable examples.
 - **Solo** shuffles the questions. Check your answers at the end.
 - **Host** opens a room. Leave **Play as** on to join in. Pick a time limit or **No timer**. Keep the host tab open until the game ends.
 - Friends can open the same site on a computer or tablet, select **Join Game** and enter the six digits. An invite link or QR code fills in the code. Each player needs a different nickname.
@@ -13,18 +14,22 @@ Open [Friendzzy](https://friendzzy.com/) to play online. For a private local net
 
 ## Pals and coins
 
-Each browser starts with 12 Pals and 25 play coins. A completed game earns 10 coins plus 2 per correct answer. Pass & Play rewards the first player on the shared device. A nonplaying host earns no coins. Coins cannot be bought with money or exchanged for money.
+Each new player starts with 12 Pals and 25 play coins. A completed game earns 10 coins plus 2 per correct answer. Pass & Play rewards the account on the shared device. A nonplaying host earns no coins. Coins cannot be bought with money or exchanged for money.
 
 Open **Market** to choose from 12 packs and two Mystery Books. Each unlocks one new Pal from that collection with equal chances and no repeats. Standard packs and books cost 20 coins. Seasonal packs cost 25 or 15 during their event month. Christmas is in December, St. Patrick’s Day is in March, and Spooky Season is in October. Choose a new profile picture from **My Pals** or the profile button.
 
 ## Privacy and hosting
 
-There is no public set directory, publishing button or account database. Sets, nicknames, coins and unlocks live in the current browser profile on the current site. Other people using the same profile can see them. Clearing site data removes them. The local Mac address and the website have separate storage.
+The website saves your username, nickname, sets, preferences, coins and Pals to a private Vercel Blob store. It stores a salted password hash and hashes of session tokens. Sign in on another device to continue playing. To avoid conflicting changes, finish saving on one device before playing on another. Your username starts as your nickname. You can change the nickname in your profile before joining a room. Never include private information in your profile or questions.
+
+Sign-in lasts up to seven days in a browser. On a shared computer, open the profile picture and select **Log Out** when finished. **Delete account** requires your password and permanently removes the account and its saved progress. Any older browser-only data stays on that browser. There is no public set directory.
 
 The HTTPS game runs the room on the host’s device. PeerJS Cloud handles connection signaling. WebRTC data channels carry the current question, player nicknames, answers and scores between browsers. Like other peer connections, these can expose network addresses to peers. Only share the code with people you trust. Use nicknames and avoid sensitive details. The host tab stores the active game in session storage to support refreshing the same tab. Some managed networks restrict peer connections.
 
-The local HTTP version uses a Node process on a trusted local network, with no external signaling. Join from the same Wi-Fi using the address in the lobby. The server keeps active rooms in memory. Closing the room removes it. Unattended LAN rooms expire after 15 minutes without host contact or two hours without activity. Stopping the local server ends its rooms.
+The local HTTP version has separate accounts stored on the host Mac in `~/.quizpals/players`. Local traffic is unencrypted. Use a trusted network and a separate password. Join from the same Wi-Fi using the address in the lobby. The server keeps active rooms in memory. Closing the room removes it. Unattended LAN rooms expire after 15 minutes without host contact or two hours without activity. Stopping the local server ends its rooms.
 
 ## Development
 
-Run `node --test` for game and collection tests. Vercel serves the static files in `public/` after tests pass. No build dependencies, accounts or database migrations are required. The site uses browser-native JavaScript, Canvas scenery, and SVG Pal illustrations. The fonts Lilita One and Nunito use the SIL Open Font License in `public/fonts/`. The QR encoder is qrcode-generator 2.0.4 by Kazuhiko Arase. The online game uses PeerJS 1.5.5. Both libraries have MIT licenses in `public/vendor/`.
+Run `node --test` for account, game and collection tests. For local testing, set `QUIZPALS_BIND=127.0.0.1` to disable LAN access and `QUIZPALS_DATA_DIR` to override the account folder. Vercel serves `public/` and runs `api/account.js` after tests pass. Connect a private Vercel Blob store to supply the server-only `BLOB_READ_WRITE_TOKEN` environment variable. Production and previews use separate path prefixes. The account service limits each save to 2 MB and uses revisions to prevent concurrent progress overwrites.
+
+The site uses browser-native JavaScript and scalable SVG illustrations. The fonts Lilita One and Nunito use the SIL Open Font License in `public/fonts/`. The QR encoder is qrcode-generator 2.0.4 by Kazuhiko Arase. The online game uses PeerJS 1.5.5. Both libraries have MIT licenses in `public/vendor/`.

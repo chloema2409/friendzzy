@@ -1,4 +1,4 @@
-// These samples are copied to each browser's own library on its first visit.
+// Each new account starts with its own editable set of examples.
 export function starterSets() {
   const build = (title, cover, rows) => ({
     id: 'sample-' + cover, title, cover, updated: Date.now() - (cover + 1) * 60000,

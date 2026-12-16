@@ -1,7 +1,7 @@
-import { starterSets } from './sets.js'
+import { enter, saver } from './accounts.js'
 import { covers, points, times, validate, shuffle, accepts, correctIds } from './rules.js'
-import { avatars, packs, price, packIds, reward, freshWallet, finish, openPack } from './collection.js'
-import { icon, esc, pal, picture, logo, soundButton, avatarList, draw } from './ui.js'
+import { avatars, packs, price, packIds, reward, finish, openPack } from './collection.js'
+import { icon, esc, pal, picture, logo, soundButton, avatarList } from './ui.js'
 import qrcode from './vendor/qrcode.mjs'
 import { Rooms } from './rooms.js'
 const hosted=location.protocol==='https:'
@@ -10,18 +10,11 @@ const app = document.querySelector('#app')
 const dialog = document.querySelector('#dialog')
 const toast = document.querySelector('#toast')
 const $ = selector => document.querySelector(selector)
-const storageKey = 'quizpals-1'
-const stored = JSON.parse(localStorage.getItem(storageKey) || 'null')
-let {sets, user, sound, order} = stored || {sets:starterSets(), user:{name:'Player 1',avatar:0}, sound:true, order:0}
-window.addEventListener('storage', event => {
-  if(event.key!==storageKey || !event.newValue) return
-  const other=JSON.parse(event.newValue)
-  sets=other.sets
-  if(mode==='home') renderCards()
-})
+const account=await enter()
+const sync=saver(account)
+let {sets,user,sound,order,wallet}=account.progress
 function save() {
-  try { localStorage.setItem(storageKey, JSON.stringify({sets,user,sound,order})) }
-  catch { notice('Browser storage is full. Changes will be lost on reload.') }
+  return sync.save({sets,user,sound,order,wallet})
 }
 
 let toastHandle, audio
@@ -57,7 +50,6 @@ const countLabel = n => n+' question'+(n===1?'':'s')
 function paint(content, title) {
   app.innerHTML = content
   document.title = title+' · QuizPals'
-  draw(app)
 }
 function showDialog(body, title) {
   if(dialog.contains(toast)) document.body.append(toast)
@@ -65,7 +57,6 @@ function showDialog(body, title) {
   <h2 id="modal-title">${esc(title)}</h2>${body}`
   dialog.setAttribute('aria-labelledby','modal-title')
   if(!dialog.open) dialog.showModal()
-  draw(dialog)
 }
 function confirmAction(title, description, label, action) {
   showDialog(`<p>${esc(description)}</p><div class="actions">
@@ -81,38 +72,29 @@ function profileForm(join=false, code='') {
     ${avatarList(user.avatar,wallet.owned)}
     <p class="form-error" role="alert"></p>
     <button class="btn purple wide">${join?icon('game')+' Join Game':'Save Profile'}</button>
-  </form>`,join?'Join Game':'Your Profile')
+  </form>
+  ${join?'':`<div class="account-tools"><span>Signed in as <strong>${esc(account.username)}</strong></span>
+    <button class="btn lilac" data-do="logout">${icon('exit',17)} Log Out</button>
+    <button class="delete-account" data-do="delete-account">Delete account</button></div>`}`,join?'Join Game':'Your Profile')
 }
 
-const walletKey='quizpals-collection-1'
-const readWallet=()=>JSON.parse(localStorage.getItem(walletKey)||'null')||freshWallet()
-let wallet=readWallet()
 function storeWallet(next) {
-  try {
-    localStorage.setItem(walletKey,JSON.stringify(next))
-    wallet=next
-    return true
-  } catch {
-    notice('Can’t save your coins. Check browser storage.')
-    return false
-  }
+  wallet=next
+  save()
 }
 function earnings(me) {
   const id=solo?.id || shared?.id || session.key.slice(-24)+'-'+state.round
-  wallet=readWallet()
   const next=finish(wallet,id,me.hits)
-  if(next!==wallet && !storeWallet(next)) return '<p>Couldn’t save your reward.</p>'
+  if(next!==wallet) storeWallet(next)
   return `<div class="earnings"><strong>${coin} +${reward(me.hits)} coins</strong>
     <button data-do="shop-results">Visit Market ${icon('right',16)}</button></div>`
 }
 const coin='<i class="coin" aria-hidden="true"></i>'
 function marketButton() {
-  wallet=readWallet()
   return `<button class="control market-button" data-do="market">${icon('shop',21)} Market <span class="balance">${coin}${wallet.coins}</span></button>`
 }
 function market(collection=false) {
   mode='market'
-  wallet=readWallet()
   const list=collection ? `<div class="closet">${[...wallet.owned].reverse().map(i=>`
     <button class="panel pal-tile ${i===user.avatar?'wearing':''}" data-do="equip" data-id="${i}">${pal(i)}<span>${avatars[i]}</span>${i===user.avatar?icon('check',18):''}</button>`).join('')}</div>` :
     `<div class="pack-grid">${[12,13,0,1,2,3,4,5,6,7,8,9,10,11].map(i=>{
@@ -137,7 +119,6 @@ function market(collection=false) {
   window.scrollTo(0,0)
 }
 function packDetails(i) {
-  wallet=readWallet()
   const pack=packs[i], ids=packIds(pack), cost=price(pack)
   const complete=ids.every(id=>wallet.owned.includes(id))
   const missing=cost-wallet.coins
@@ -149,12 +130,11 @@ function packDetails(i) {
     <p class="pocket">Your balance · ${wallet.coins} coins</p>`,pack.name+(pack.book?' · Mystery Book':' Pack'))
 }
 function buy(i,cost) {
-  wallet=readWallet()
   if(price(packs[i])!==cost) return packDetails(i)
   const next=openPack(wallet,packs[i])
   if(!next) return packDetails(i)
   const id=next.owned.at(-1)
-  if(!storeWallet(next)) return
+  storeWallet(next)
   market()
   beep([523,659,784,1046],.115)
   showDialog(`<div class="unlocked">${pal(id)}<h2>${avatars[id]}</h2><p>${packs[i].name} ${packs[i].book?'Mystery Book':'Pack'}</p></div>
@@ -168,7 +148,7 @@ function home() {
   sessionStorage.removeItem('room')
   query=''
   paint(`<section class="hero">
-    <canvas class="landscape" aria-hidden="true"></canvas>
+    <div class="landscape" aria-hidden="true"></div>
     <div class="wrap">
       <header class="bar">${logo}
         <div class="tools home-tools">${marketButton()}${soundButton(sound)}
@@ -182,11 +162,11 @@ function home() {
         </div>
       </div>
     </div>
-    <canvas class="mascot" aria-hidden="true"></canvas>
+    <img class="mascot" alt="" src="/friends.svg">
   </section>
   <section class="wrap library">
     <div class="library-head">
-      <div class="section-title"><h2>My Sets</h2><span title="Only visible in this browser">${icon('lock',16)} Private</span></div>
+      <div class="section-title"><h2>My Sets</h2><span title="Only visible to your account">${icon('lock',16)} Private</span></div>
       <div class="filters">
         <label class="search">${icon('search',21)}<input id="query" type="search" placeholder="Search sets..." aria-label="Search sets" autocomplete="off"></label>
         <div class="dropdown">
@@ -227,7 +207,6 @@ function renderCards() {
     </div>
   </article>`).join('') || `<div class="empty">${pal(1)}<h3>${sets.length?'No sets found':'Create your first set'}</h3>
   <button class="btn lilac" data-do="${sets.length?'clear':'create'}">${sets.length?'Clear search':'+ Create Set'}</button></div>`
-  draw(grid)
 }
 function closeMenus(keep) {
   for (const menu of document.querySelectorAll('.menu:not([hidden])')) if(menu!==keep) {
@@ -351,10 +330,9 @@ function saveSet() {
     return
   }
   sets= [set,...sets.filter(s=>s.id!==set.id)]
-  save()
+  save().then(ok=>{ if(ok) notice('Set saved!') })
   home()
   beep([500,750])
-  notice('Set saved!')
 }
 document.addEventListener('input',()=>{ if(editing) editing.dirty=true })
 window.addEventListener('beforeunload',e=>{
@@ -380,7 +358,6 @@ function addSeat(name) {
   if(n>=8) return
   $('#seats').insertAdjacentHTML('beforeend',`<label>${pal(wallet.owned[(wallet.owned.indexOf(user.avatar)+n)%wallet.owned.length])}
     <input name="player" maxlength="16" aria-label="Player ${n+1}" required value="${esc(name||'Player '+(n+1))}"></label>`)
-  draw($('#seats'))
   if(n===7) $('.extra-seat').hidden=true
 }
 function startShared(set,names) {
@@ -684,13 +661,20 @@ async function copyLink(link) {
     const ok=document.execCommand('copy')
     input.remove()
     if (ok) notice('Invite link copied!')
-    else showDialog(`<p>Send this link to friends on your Wi-Fi.</p><input autofocus readonly value="${esc(link)}">`,'Invite Link')
+    else showDialog(`<p>Send this link to friends you trust.</p><input autofocus readonly value="${esc(link)}">`,'Invite Link')
   }
 }
 dialog.addEventListener('submit',async e=>{
   e.preventDefault()
   const form=e.target
   const data=new FormData(form)
+  if(form.id==='confirm-delete') {
+    const button=form.querySelector('button[type=submit]')
+    button.disabled=true
+    try {await sync.signOut(data.get('password'))}
+    catch(err){form.querySelector('.form-error').textContent=err.message;button.disabled=false}
+    return
+  }
   if(form.id==='shared') {
     try {startShared(findSet(form.dataset.set),data.getAll('player').map(s=>s.trim()))}
     catch(error){form.querySelector('.form-error').textContent=error.message}
@@ -758,6 +742,18 @@ document.addEventListener('click',async event=>{
       else { await live('leave'); if(!session)market() }
       break
     case 'profile': profileForm(); break
+    case 'logout':
+      btn.disabled=true
+      try { await sync.signOut() } catch(err) { notice(err.message);btn.disabled=false }
+      break
+    case 'delete-account':
+      showDialog(`<form id="confirm-delete" method="post">
+        <p>This permanently deletes ${esc(account.username)}’s quizzes, coins and Pals. You can’t undo it.</p>
+        <label>Password<input type="password" name="password" autocomplete="current-password" required maxlength="128"></label>
+        <p class="form-error" role="alert"></p>
+        <div class="actions"><button class="btn" type="button" data-do="close">Cancel</button>
+        <button class="btn red" type="submit">Delete account</button></div></form>`,'Delete account?')
+      break
     case 'sound':
       sound=!sound
       save()
@@ -783,7 +779,7 @@ document.addEventListener('click',async event=>{
       notice('Set duplicated.')
       break
     case 'delete':
-      confirmAction('Delete Set?', '“'+set.title+'” and its questions will be deleted from this browser.', 'Delete', ()=>{
+      confirmAction('Delete Set?', '“'+set.title+'” and its questions will be deleted from your account.', 'Delete', ()=>{
         sets=sets.filter(s=>s!==set)
         save()
         renderCards()
@@ -836,7 +832,6 @@ document.addEventListener('click',async event=>{
       break
   }
 })
-if(!stored) save()
 const invite = new URLSearchParams(location.search).get('join')
 const remembered = sessionStorage.getItem('room')
 if(invite) {

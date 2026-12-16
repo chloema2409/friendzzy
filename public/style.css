@@ -27,7 +27,7 @@ button:disabled{opacity:.45;cursor:default}
 button,summary,label:has([type=radio]),input[type=checkbox],select{cursor:pointer;-webkit-tap-highlight-color:transparent}
 button:focus-visible,summary:focus-visible{outline:3px solid #683ee8;outline-offset:4px}
 svg{flex-shrink:0;display:block}
-canvas,.logo img,.score img{image-rendering:pixelated;display:block}
+.cover,.logo img,.score img{display:block}
 h1,h2,h3{font-family:var(--heading);font-weight:400;line-height:1.1;overflow-wrap:anywhere}
 h2{font-size:38px;letter-spacing:-.6px}
 h3{font-size:25px;letter-spacing:-.25px}
@@ -78,7 +78,7 @@ fieldset,legend{border:none;padding:0;min-width:0}
   :is(.control,.btn,.choice,.sort):enabled:hover{filter:brightness(1.045);transform:translateY(-2px)}
   .menu button:hover,.plain:hover:enabled{background:#f3edff}
   .set-heading h3 button:hover{color:#6843c1}
-  .art-button:hover canvas{transform:scale(1.045)}
+  .art-button:hover .cover{transform:scale(1.045)}
 }
 :is(.control,.btn,.choice,.sort):enabled:active{transform:translateY(3px);box-shadow:0 1px var(--ink)}
 .plain{width:34px;height:34px;border-radius:10px;flex-shrink:0}
@@ -88,7 +88,7 @@ input::placeholder,textarea::placeholder{color:#898499;opacity:1;font-weight:700
 .mascot{
   position:absolute;left:72.2%;bottom:16%;height:57%;width:auto;pointer-events:none;
   transform:translate(-52%,0);
-  animation:bounce 2.8s steps(6,end) infinite;
+  animation:bounce 2.8s ease-in-out infinite;
 }
 @keyframes bounce{0%,100%{transform:translate(-52%,0)}50%{transform:translate(-52%,-5%)}}
 .hero .wrap{height:100%}
@@ -150,8 +150,8 @@ input::placeholder,textarea::placeholder{color:#898499;opacity:1;font-weight:700
 .empty{grid-column:1/-1;text-align:center;padding:34px 0;display:grid;justify-items:center;gap:18px}
 .empty .pal{width:74px;height:74px}
 dialog{
-  width:min(440px,93%);padding:30px;color:var(--ink);overflow:visible;
-  max-height:none;box-shadow:0 6px 0 var(--ink);
+  width:min(440px,93%);padding:30px;color:var(--ink);overflow-y:auto;
+  max-height:94dvh;box-shadow:0 6px 0 var(--ink);
 }
 dialog:open{animation:open .17s ease-out}
 @keyframes open{from{transform:scale(.95);opacity:0}}
@@ -174,7 +174,7 @@ input:not([type]):focus,input[type=text]:focus,textarea:focus,select:focus{outli
 .avatar-list div,.covers{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
 .avatar-list label,.covers label{position:relative;margin:9px 0 0}
 .avatar-list .pal{width:100%;height:auto}
-.visually-hidden:is(:checked,:focus-visible)+canvas{outline:3px solid var(--purple);outline-offset:2px}
+.visually-hidden:is(:checked,:focus-visible)+.cover{outline:3px solid var(--purple);outline-offset:2px}
 .sub-header{background:linear-gradient(#81d2ff,#b5ecff);border-bottom:var(--edge)}
 .sub-header .logo{position:absolute;left:50%;transform:translateX(-50%) rotate(-3deg)}
 .sub-back{font-size:16px}
@@ -378,7 +378,6 @@ summary{font-weight:900}
 @media(max-width:375px){
  .sort span{display:none}
  .profile{padding:2px}
- .profile svg{display:none}
  .welcome .big{width:136px}
  .choice{font-size:16px}
  .narrow>.row .btn svg{display:none}
@@ -454,7 +453,7 @@ dialog{max-height:94dvh;overflow-y:auto}
 @media(max-width:540px){
   .home-tools{gap:6px}
   .market-button{gap:5px;padding:0 4px 0 9px}
-  .market-button>svg,.profile svg{display:none}
+  .market-button>svg,.profile svg:not(.pal){display:none}
   .balance{padding:3px 6px;gap:3px}
   .hero .logo{font-size:26px}
   .hero .logo img{width:22px}
