@@ -46,30 +46,41 @@ function refresh() {
   location.reload()
 }
 
-export async function enter() {
+// Bind the static dashboard independently of the game modules. A saved session
+// is only checked after an explicit Log In, even for invites and room restores.
+export const signedIn=enter()
+async function enter() {
   let resolveLogin
   const ready=new Promise(resolve=>{resolveLogin=resolve})
-  const old=previousGame()
-  const mark='<h1 class="wordmark" aria-label="QuizPals"><img alt="" src="/star.svg"><span>Quiz<em>Pals</em></span></h1>'
-  const picture='<img class="friends" src="/friends.svg" alt="Marmalade the cat reading a quiz book with Elephant and Panda">'
-  const scene=document.createElement('section')
-  scene.className='entry'
-  app.replaceChildren(scene)
-  const joinHint=/^\d{6}$/.test(invite)?'<p class="invite-note">Sign in to join game '+invite.slice(0,3)+' '+invite.slice(3)+'.</p>':''
-  let submitting=false
+  const dashboard=document.getElementById('dashboard')
+  const scene=dashboard.querySelector('.entry')
+  const controls=scene.querySelector('.entry-buttons')
+  const warning=scene.querySelector('.entry-error')
+  const hint=scene.querySelector('.invite-note')
+  const games=dashboard.querySelector('.dashboard-games')
+  if(/^\d{6}$/.test(invite)) {
+    hint.hidden=false
+    hint.textContent='Log in to join game '+invite.slice(0,3)+' '+invite.slice(3)+'.'
+  }
+  let old,submitting=false
   function show(page='welcome') {
     if(submitting) return
     const welcome=page==='welcome'
     const create=page==='create'
     const title=create?'Create Account':'Log In'
-    document.title=welcome?'QuizPals · Play with friends':title+' · QuizPals'
+    document.title=(welcome?'Dashboard':title)+' · QuizPals'
     scene.classList.toggle('has-form',!welcome)
-    scene.innerHTML='<div class="entry-inner">'+mark+picture+joinHint+(welcome?
-      `<div class="entry-buttons">
-        <button class="btn big purple" data-page="create">${icon('addPlayer',24)}Create Account</button>
-        <button class="btn big yellow" data-page="login">${icon('login',24)}Log In</button>
-      </div>`:
-      `<form class="panel auth-form" method="post">
+    controls.hidden=!welcome
+    games.hidden=!welcome
+    warning.hidden=true
+    scene.querySelector('form')?.remove()
+    window.scrollTo(0,0)
+    if(welcome) {
+      controls.querySelector('button').focus({preventScroll:true})
+      return
+    }
+    if(create)old=previousGame()
+    controls.insertAdjacentHTML('afterend',`<form class="panel auth-form" method="post">
         <button type="button" class="plain dismiss" data-page="welcome" aria-label="Back">${icon('close',23)}</button>
         <h2>${title}</h2>
         <label>Username<input type="text" autocomplete="username" name="username" autocapitalize="none" spellcheck="false" required maxlength="16" placeholder="${create?'Pick a username':'Your username'}"></label>
@@ -82,12 +93,36 @@ export async function enter() {
         <p class="form-error" role="alert"></p>
         <button type="submit" class="btn wide purple">${title}${icon('right',20)}</button>
         <button type="button" class="switch-account" data-page="${create?'login':'create'}">${create?'Already have an account? <strong>Log In</strong>':'New here? <strong>Create Account</strong>'}</button>
-      </form>`)+'</div>'
+      </form>`)
     scene.querySelector('input')?.focus({preventScroll:true})
-    window.scrollTo(0,0)
+  }
+  async function logIn(button) {
+    if(submitting)return
+    submitting=true
+    warning.hidden=true
+    button.setAttribute('aria-busy','true')
+    const buttons=scene.querySelectorAll('button')
+    for(const control of buttons)control.disabled=true
+    try {
+      const current=await request('load')
+      if(current.username) {
+        resolveLogin(current)
+        return
+      }
+    } catch(err) {
+      warning.textContent=err.message
+      warning.hidden=false
+      return
+    } finally {
+      button.removeAttribute('aria-busy')
+      for(const control of buttons)control.disabled=false
+      submitting=false
+    }
+    show('login')
   }
   scene.addEventListener('click',e=>{
     const button=e.target.closest('button')
+    if(button?.dataset.page==='login')return logIn(button)
     if(button?.dataset.page) show(button.dataset.page)
     if(button?.hasAttribute('data-show')){
       const input=button.previousElementSibling
@@ -132,19 +167,9 @@ export async function enter() {
       button.innerHTML=original
     }
   })
-  scene.innerHTML='<div class="entry-inner">'+mark+picture+'<p class="loading">Getting ready…</p></div>'
-  try {
-    const current=await request('load')
-    if(current.username) resolveLogin(current)
-    else show()
-  } catch(err) {
-    show()
-    const warning=document.createElement('p')
-    warning.className='invite-note'
-    warning.textContent=err.message
-    scene.firstChild.append(warning)
-  }
   const account=await ready
+  dashboard.querySelector('dialog')?.close()
+  dashboard.inert=true
   if(sessionStorage.getItem('quizpals-owner')!==account.username) clearRoom()
   sessionStorage.setItem('quizpals-owner',account.username)
   window.addEventListener('storage',e=>{if(e.key===signal) refresh()})

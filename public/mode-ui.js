@@ -12,12 +12,15 @@ export function modeGallery(context,kind) {
   return `<section class="wrap mode-page">
     <div class="mode-heading"><h2>Choose a game mode</h2><p>${esc(context)}</p></div>
     <div class="game-filters" role="group" aria-label="Filter games">${filters.map((label,i)=>`<button data-do="filter-games" data-id="${label}" aria-pressed="${!i}">${label}${!i?' <b>'+games.length+'</b>':''}</button>`).join('')}</div>
-    <div class="mode-grid">${games.map(m=>`<button class="panel mode-card" data-do="pick-mode" data-id="${m.id}" aria-label="${m.name}" ${m.soloOnly?'aria-description="Solo only"':''}>
+    <div class="mode-grid">${modeCards(games)}</div>
+  </section>`
+}
+export function modeCards(games) {
+  return games.map(m=>`<button class="panel mode-card" data-do="pick-mode" data-id="${m.id}" aria-label="${m.name}" ${m.soloOnly?'aria-description="Solo only"':''}>
       ${scene(m.id)}
       ${m.soloOnly?'<span class="exclusive">Solo only</span>':m.id==='cyber'?'<span class="exclusive duo">2 players</span>':''}
       <span class="mode-caption"><strong>${m.name}</strong><small>${m.description}</small></span>
-    </button>`).join('')}</div>
-  </section>`
+    </button>`).join('')
 }
 export function filterGames(app,category) {
   for(const button of app.querySelectorAll('[data-do=filter-games]'))

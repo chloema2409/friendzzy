@@ -1,4 +1,4 @@
-import { enter, saver } from './accounts.js'
+import { signedIn, saver } from './accounts.js'
 import { showCodes } from './redeem.js'
 import { coverForSet, coverPicker, setupCovers } from './photos.js'
 import { setSizeError } from './photo-rules.js'
@@ -8,10 +8,10 @@ import { modeInfo, startPlayer, clearAnswer, revealAnswer, playTurn } from './mo
 import { instructions, factoryDemo, setupPractice, lengthOptions, lengthNote } from './how-to.js'
 import { refill, shopStart } from './cafe.js'
 import { foodShop } from './cafe-ui.js'
-import { canPlay } from './library.js'
+import { allModes, canPlay } from './library.js'
 import { stepOf } from './arcade.js'
 import { credits } from './cyber.js'
-import { modeGallery, filterGames, modeBanner, vaultScreen, turnScreen, turnResult, creditRecap } from './mode-ui.js'
+import { modeGallery, modeCards, filterGames, modeBanner, vaultScreen, turnScreen, turnResult, creditRecap } from './mode-ui.js'
 import { avatars, packs, price, packIds, reward, finish, openPack } from './collection.js'
 import { icon, esc, pal, logo, soundButton, avatarList } from './ui.js'
 import qrcode from './vendor/qrcode.mjs'
@@ -22,7 +22,31 @@ const app = document.querySelector('#app')
 const dialog = document.querySelector('#dialog')
 const toast = document.querySelector('#toast')
 const $ = selector => document.querySelector(selector)
-const account=await enter()
+// Only the public game catalogue and its rules are available before Log In.
+function dashboardGames() {
+  const section=$('.dashboard-games')
+  const preview=section.querySelector('dialog')
+  const grid=$('#game-previews')
+  const toggle=section.querySelector('[aria-expanded]')
+  function display(expanded) {
+    toggle.setAttribute('aria-expanded',String(expanded))
+    toggle.innerHTML=expanded?'Show fewer '+icon('up',17):'See all '+allModes.length+' '+icon('down',17)
+    grid.innerHTML=modeCards(expanded?allModes:allModes.slice(0,4))
+  }
+  display(false)
+  section.hidden=$('.entry').classList.contains('has-form')
+  toggle.onclick=()=>display(toggle.getAttribute('aria-expanded')!=='true')
+  grid.onclick=event=>{
+    const id=event.target.closest('button')?.dataset.id
+    if(!id)return
+    preview.innerHTML=`<h2 id="preview-heading">How to play</h2>
+      <div class="play-guide">${modeBanner(id)}${instructions(id)}</div>
+      <form method="dialog"><button class="btn purple wide">Got it</button></form>`
+    preview.showModal()
+  }
+}
+dashboardGames()
+const account=await signedIn
 const sync=saver(account)
 let {sets,user,sound,order,wallet}=account.progress
 function save() {
@@ -1101,7 +1125,7 @@ document.addEventListener('click',async event=>{
 const invite = new URLSearchParams(location.search).get('join')
 const remembered = sessionStorage.getItem('room')
 if(invite) {
-  history.replaceState(null,'','/')
+  history.replaceState(null,'',location.pathname)
   home()
   profileForm(true,/^\d{6}$/.test(invite)?invite:'')
 } else if(remembered) {

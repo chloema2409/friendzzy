@@ -1,9 +1,10 @@
 # QuizPals
 
-Open [Friendzzy](https://friendzzy.com/) to play online. For a private local network game on a Mac, double-click **Play QuizPals.command**. With Node.js 20 or newer you can also run `node server.mjs` and open [the local game](http://127.0.0.1:4321/).
+Open the [QuizPals dashboard](https://friendzzy.com/frenzy.html) or choose **Frenzy** on [Friendzzy](https://friendzzy.com/). For a private local network game on a Mac, double-click **Play QuizPals.command**. With Node.js 20 or newer you can also run `node server.mjs` and open [the local game](http://127.0.0.1:4321/).
 
 ## Playing
 
+- The dashboard opens first, even on a return visit. Tap a game to read its rules or **See all 36** to browse. **Log In** opens your account in one tap while your sign-in is still active. Otherwise, enter your username and password. Game invites keep their code until you sign in.
 - Choose **Create Account** or **Log In**. Pick a made-up username and a unique password. Keep both safe. There is no email or password recovery. If this browser has earlier QuizPals progress, you can bring it into a new account at sign-up. Only select this option if that progress belongs to you.
 - **Create Set** saves up to 100 questions per set in your account. Add two to four answers and tick every answer that earns credit. Each player picks one. Click the title or picture to edit a set. The three sample sets are editable examples.
 - In **Cover**, pick a built-in picture, drag in a photo or choose **Upload Photo** (up to 20 MB). To find a picture online, type a search and click **Search** to open Google Images in a new tab. Choose **Copy Image**, return to your set and press ⌘V or Ctrl+V, or tap **Paste Image**. Drag and zoom or pick **Fit whole photo**, then **Use Photo** and **Save Set**. Only a resized copy is saved to your account. Covers stay out of hosted rooms.
@@ -60,6 +61,8 @@ Open **Market** to choose from 12 packs and two Mystery Books. Each unlocks one 
 In **Market → Redeem Codes**, type the first example to get 2 coins. Guess other words to earn 60 coins each. Each word pays once per account. Spaces, dashes and capital letters are optional. Only use game codes here. Never type your password in this box.
 
 ## Privacy and hosting
+
+This repository contains the standalone QuizPals game. On the shared Friendzzy site, publish its `public/index.html` as `public/frenzy.html` and preserve the game selector at `public/index.html` along with the other game’s files and routes. Deploying this standalone repository directly to the root domain would replace the selector.
 
 The website saves your username, nickname, sets, preferences, coins, redeemed code identifiers and Pals to a private Vercel Blob store. It stores a salted password hash and hashes of session tokens. Sign in on another device to continue playing. To avoid conflicting changes, finish saving on one device before playing on another. Your username starts as your nickname. You can change the nickname in your profile before joining a room. Never include private information in your profile or questions.
 
